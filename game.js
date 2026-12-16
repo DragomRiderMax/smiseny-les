@@ -315,4 +315,29 @@ document.getElementById("addToCaveBtn").addEventListener("click", () => {
     me.hand.splice(selectedHandIndex, 1);
     me.cave += 1;
     selectedHandIndex = null;
-    saveState
+saveState();
+});
+
+// Vymazat mýtinu (při 10+ kartách)
+document.getElementById("clearClearingBtn").addEventListener("click", () => {
+    if (!gameState) return;
+    gameState.clearing = [];
+    saveState();
+});
+
+// Nové rozdání
+document.getElementById("newGameBtn").addEventListener("click", () => {
+    if (!gameState) return;
+    if (!confirm("Opravdu zamíchat všechny karty a rozdat znovu?")) return;
+    const initial = buildDeck(gameState.includeAlps);
+    gameState.deck = initial.deck;
+    gameState.clearing = [];
+    gameState.p1.hand = initial.p1Hand;
+    gameState.p1.forest = [];
+    gameState.p1.cave = 0;
+    gameState.p2.hand = initial.p2Hand;
+    gameState.p2.forest = [];
+    gameState.p2.cave = 0;
+    selectedHandIndex = null;
+    saveState();
+});
