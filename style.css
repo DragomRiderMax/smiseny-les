@@ -171,7 +171,7 @@ header {
     z-index: 30;
 }
 
-/* Přiložené karty zastrčené pod strom i pod sebe navzájem (kouká 26px pruh u každé karty) */
+/* Přiložené karty zastrčené přesně napůl pod strom i pod sebe navzájem */
 .side-top, .side-bottom, .side-left, .side-right {
     position: absolute;
     display: flex;
@@ -188,7 +188,7 @@ header {
     flex-direction: column-reverse;
 }
 .side-top .card-img {
-    margin-bottom: -72px; /* 98px výška karty - 26px viditelný pruh */
+    margin-bottom: -50px; /* 98px výška karty - 48px viditelná horní polovina */
 }
 .side-top .card-img:first-child {
     margin-bottom: 0;
@@ -198,7 +198,7 @@ header {
     flex-direction: column;
 }
 .side-bottom .card-img {
-    margin-top: -72px;
+    margin-top: -50px; /* 98px výška karty - 48px viditelná dolní polovina */
 }
 .side-bottom .card-img:first-child {
     margin-top: 0;
@@ -208,7 +208,7 @@ header {
     flex-direction: row-reverse;
 }
 .side-left .card-img {
-    margin-right: -42px; /* 68px šířka karty - 26px viditelný pruh */
+    margin-right: -34px; /* 68px šířka karty - 34px viditelná levá polovina */
 }
 .side-left .card-img:first-child {
     margin-right: 0;
@@ -218,7 +218,7 @@ header {
     flex-direction: row;
 }
 .side-right .card-img {
-    margin-left: -42px;
+    margin-left: -34px; /* 68px šířka karty - 34px viditelná pravá polovina */
 }
 .side-right .card-img:first-child {
     margin-left: 0;
