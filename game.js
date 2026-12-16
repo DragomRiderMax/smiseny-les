@@ -41,7 +41,7 @@ function buildDeck(includeAlps) {
         for (let i = 15; i <= 36; i++) cards.push(`a${i}.png`);
     }
 
-    // Zamíchání (Fisher-Yates)
+    // Zamíchání hlavního balíčku (Fisher-Yates)
     for (let i = cards.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [cards[i], cards[j]] = [cards[j], cards[i]];
@@ -50,6 +50,19 @@ function buildDeck(includeAlps) {
     // Rozdání 6 karet každému hráči
     const p1Hand = cards.splice(0, 6);
     const p2Hand = cards.splice(0, 6);
+
+    // Spodní třetina balíčku:
+    // 1. Vezmeme spodní třetinu a zamícháme do ní 2 karty Zima
+    const thirdSize = Math.floor(cards.length / 3);
+    const bottomThird = cards.splice(0, thirdSize);
+    bottomThird.push("zima x3.png", "zima x3.png");
+    for (let i = bottomThird.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [bottomThird[i], bottomThird[j]] = [bottomThird[j], bottomThird[i]];
+    }
+
+    // 2. Třetí kartu Zima dáme přesně na vršek spodní třetiny (za bottomThird)
+    cards = [...bottomThird, "zima x3.png", ...cards];
 
     return { deck: cards, p1Hand, p2Hand };
 }
