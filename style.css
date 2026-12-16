@@ -161,16 +161,13 @@ header {
     transform: translateY(-6px);
 }
 
-/* Ekosystém stromu - dynamické rozměry podle počtu přiložených karet */
+/* Ekosystém stromu - přesné pozicování vůči stromu */
 .tree-slot {
     position: relative;
     flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
 }
 .tree-center {
-    position: relative;
+    position: absolute;
     z-index: 30;
 }
 
@@ -188,11 +185,7 @@ header {
 }
 
 .side-top {
-    bottom: 50%;
-    left: 50%;
-    transform: translateX(-50%);
     flex-direction: column-reverse;
-    padding-bottom: 23px; /* 49px polovina stromu - 26px viditelný pruh */
 }
 .side-top .card-img {
     margin-bottom: -72px; /* 98px výška karty - 26px viditelný pruh */
@@ -202,11 +195,7 @@ header {
 }
 
 .side-bottom {
-    top: 50%;
-    left: 50%;
-    transform: translateX(-50%);
     flex-direction: column;
-    padding-top: 23px;
 }
 .side-bottom .card-img {
     margin-top: -72px;
@@ -216,11 +205,7 @@ header {
 }
 
 .side-left {
-    right: 50%;
-    top: 50%;
-    transform: translateY(-50%);
     flex-direction: row-reverse;
-    padding-right: 8px; /* 34px polovina šířky stromu - 26px viditelný pruh */
 }
 .side-left .card-img {
     margin-right: -42px; /* 68px šířka karty - 26px viditelný pruh */
@@ -230,11 +215,7 @@ header {
 }
 
 .side-right {
-    left: 50%;
-    top: 50%;
-    transform: translateY(-50%);
     flex-direction: row;
-    padding-left: 8px;
 }
 .side-right .card-img {
     margin-left: -42px;
@@ -246,7 +227,8 @@ header {
 /* Tlačítka pro zasunutí karty ke stromu */
 .attach-controls {
     position: absolute;
-    inset: 0;
+    width: 68px;
+    height: 98px;
     z-index: 40;
     pointer-events: none;
 }
@@ -265,10 +247,10 @@ header {
     box-shadow: 0 2px 5px rgba(0,0,0,0.6);
 }
 .attach-controls button:hover { transform: scale(1.15); background: #fff; }
-.btn-top { top: 2px; left: 50%; transform: translateX(-50%); }
-.btn-bottom { bottom: 2px; left: 50%; transform: translateX(-50%); }
-.btn-left { left: 2px; top: 50%; transform: translateY(-50%); }
-.btn-right { right: 2px; top: 50%; transform: translateY(-50%); }
+.btn-top { top: -10px; left: 50%; transform: translateX(-50%); }
+.btn-bottom { bottom: -10px; left: 50%; transform: translateX(-50%); }
+.btn-left { left: -10px; top: 50%; transform: translateY(-50%); }
+.btn-right { right: -10px; top: 50%; transform: translateY(-50%); }
 
 /* Střed stolu */
 .center-table {
@@ -369,7 +351,7 @@ header {
     display: flex;
     align-items: center;
     justify-content: center;
-    overflow: visible;
+    overflow: hidden;
 }
 #previewTreeContainer .tree-slot {
     flex-shrink: 0;
