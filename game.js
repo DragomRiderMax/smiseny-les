@@ -136,9 +136,9 @@ function attachTreeEcosystemPreview(slotEl, treeSlot) {
         const rawW = parseFloat(clone.style.width);
         const rawH = parseFloat(clone.style.height);
 
-        // Automatické měřítko, aby se celý ekosystém pohodlně vešel na obrazovku
-        const maxH = window.innerHeight * 0.82;
-        const maxW = window.innerWidth * 0.42;
+        // Automatické měřítko, aby se celý ekosystém pohodlně vešel na obrazovku bez oříznutí
+        const maxH = window.innerHeight * 0.80;
+        const maxW = window.innerWidth * 0.45;
         const scale = Math.min(1.85, maxH / rawH, maxW / rawW);
 
         clone.style.transform = `scale(${scale.toFixed(2)})`;
@@ -316,7 +316,7 @@ function renderGame() {
     renderForest(document.getElementById("opponentForest"), opp.forest, false);
 }
 
-// Sestavení jednoho ekosystému stromu včetně dynamického výpočtu okrajů (aby se stromy nepřekrývaly)
+// Sestavení jednoho ekosystému stromu včetně dynamického výpočtu okrajů a správného vrstvení karet
 function buildTreeSlotElement(treeSlot, isMine, withHoverPreview) {
     const slotEl = document.createElement("div");
     slotEl.className = "tree-slot";
@@ -326,8 +326,8 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview) {
     const leftCards = treeSlot.left || [];
     const rightCards = treeSlot.right || [];
 
-    // Každá přiložená karta vyčuhuje o 16px přes okraj stromu -> roztáhneme obal přesně o ten přesah
-    const stripSize = 16;
+    // Každá přiložená karta vyčuhuje o 26px přes okraj předchozí karty -> roztáhneme obal přesně o ten přesah
+    const stripSize = 26;
     const baseW = 68;
     const baseH = 98;
 
@@ -340,7 +340,7 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview) {
     slotEl.style.height = `${baseH + padTop + padBottom}px`;
     slotEl.style.padding = `${padTop}px ${padRight}px ${padBottom}px ${padLeft}px`;
 
-    // 4 strany kolem stromu
+    // 4 strany kolem stromu (každá další karta má nižší z-index, aby zajela POD předchozí kartu)
     const sides = [
         { key: "top", list: topCards },
         { key: "bottom", list: bottomCards },
@@ -351,10 +351,11 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview) {
     sides.forEach(({ key, list }) => {
         const sideDiv = document.createElement("div");
         sideDiv.className = `side-${key}`;
-        list.forEach(cFile => {
+        list.forEach((cFile, i) => {
             const cImg = document.createElement("img");
             cImg.src = `karty/${encodeURIComponent(cFile)}`;
             cImg.className = "card-img";
+            cImg.style.zIndex = String(25 - i);
             sideDiv.appendChild(cImg);
         });
         slotEl.appendChild(sideDiv);
