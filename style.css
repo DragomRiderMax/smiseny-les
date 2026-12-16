@@ -134,7 +134,7 @@ header {
 .forest-grid {
     flex: 1;
     display: flex;
-    gap: 18px;
+    gap: 20px;
     align-items: center;
     overflow-x: auto;
     overflow-y: auto;
@@ -171,24 +171,31 @@ header {
 }
 .tree-center {
     position: relative;
-    z-index: 10;
+    z-index: 30;
 }
 
-/* Přiložené karty zastrčené hluboko pod strom (kouká jen 16px proužek) */
+/* Přiložené karty zastrčené pod strom i pod sebe navzájem (kouká 26px pruh u každé karty) */
 .side-top, .side-bottom, .side-left, .side-right {
     position: absolute;
     display: flex;
-    z-index: 5;
+    z-index: 10;
 }
+.side-top .card-img,
+.side-bottom .card-img,
+.side-left .card-img,
+.side-right .card-img {
+    position: relative;
+}
+
 .side-top {
     bottom: 50%;
     left: 50%;
     transform: translateX(-50%);
     flex-direction: column-reverse;
-    padding-bottom: 33px;
+    padding-bottom: 23px; /* 49px polovina stromu - 26px viditelný pruh */
 }
 .side-top .card-img {
-    margin-bottom: -82px;
+    margin-bottom: -72px; /* 98px výška karty - 26px viditelný pruh */
 }
 .side-top .card-img:first-child {
     margin-bottom: 0;
@@ -199,10 +206,10 @@ header {
     left: 50%;
     transform: translateX(-50%);
     flex-direction: column;
-    padding-top: 33px;
+    padding-top: 23px;
 }
 .side-bottom .card-img {
-    margin-top: -82px;
+    margin-top: -72px;
 }
 .side-bottom .card-img:first-child {
     margin-top: 0;
@@ -213,10 +220,10 @@ header {
     top: 50%;
     transform: translateY(-50%);
     flex-direction: row-reverse;
-    padding-right: 18px;
+    padding-right: 8px; /* 34px polovina šířky stromu - 26px viditelný pruh */
 }
 .side-left .card-img {
-    margin-right: -52px;
+    margin-right: -42px; /* 68px šířka karty - 26px viditelný pruh */
 }
 .side-left .card-img:first-child {
     margin-right: 0;
@@ -227,10 +234,10 @@ header {
     top: 50%;
     transform: translateY(-50%);
     flex-direction: row;
-    padding-left: 18px;
+    padding-left: 8px;
 }
 .side-right .card-img {
-    margin-left: -52px;
+    margin-left: -42px;
 }
 .side-right .card-img:first-child {
     margin-left: 0;
@@ -240,7 +247,7 @@ header {
 .attach-controls {
     position: absolute;
     inset: 0;
-    z-index: 20;
+    z-index: 40;
     pointer-events: none;
 }
 .attach-controls button {
@@ -345,8 +352,8 @@ header {
     transform: translateY(-50%);
     z-index: 90;
     pointer-events: none;
-    background: rgba(15, 25, 19, 0.94);
-    padding: 10px;
+    background: rgba(15, 25, 19, 0.96);
+    padding: 14px;
     border-radius: 10px;
     border: 2px solid #5c7d69;
     box-shadow: 0 12px 32px rgba(0,0,0,0.85);
@@ -358,13 +365,14 @@ header {
     display: block;
 }
 #previewTreeContainer {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    overflow: hidden;
+    overflow: visible;
 }
 #previewTreeContainer .tree-slot {
-    transform: scale(1.75);
+    flex-shrink: 0;
     transform-origin: center center;
 }
 
