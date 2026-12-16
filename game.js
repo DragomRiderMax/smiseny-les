@@ -19,8 +19,8 @@ function buildDeck(includeAlps) {
         { file: "buk x10.png", count: 10 },
         { file: "briza x10.png", count: 10 },
         { file: "dub x7.png", count: 7 },
+        { file: "borovice x7.png", count: 7 },
         { file: "javor x6.png", count: 6 },
-        { file: "jilm x6.png", count: 6 },
         { file: "kastan x11.png", count: 11 },
         { file: "lipa x9.png", count: 9 },
         { file: "jedle x6.png", count: 6 }
@@ -29,15 +29,15 @@ function buildDeck(includeAlps) {
         for (let i = 0; i < t.count; i++) cards.push(t.file);
     });
 
-    // Základní hra - dělené karty (pouze c70 až c161)
+    // Základní hra - dělené karty (c70 až c161)
     for (let i = 70; i <= 161; i++) {
         cards.push(`c${i}.png`);
     }
 
-    // Rozšíření Alpy (pouze stromy + a15 až a36)
+    // Rozšíření Alpy (modřín + borovice L + a15 až a36)
     if (includeAlps) {
         for (let i = 0; i < 7; i++) cards.push("modrin x7.png");
-        for (let i = 0; i < 7; i++) cards.push("limba x7.png");
+        for (let i = 0; i < 7; i++) cards.push("borovice L x7.png");
         for (let i = 15; i <= 36; i++) cards.push(`a${i}.png`);
     }
 
