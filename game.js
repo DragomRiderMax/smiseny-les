@@ -17,12 +17,12 @@ function buildDeck(includeAlps) {
     // Základní hra - stromy
     const baseTrees = [
         { file: "buk x10.png", count: 10 },
-        { file: "bříza x10.png", count: 10 },
+        { file: "briza x10.png", count: 10 },
         { file: "dub x7.png", count: 7 },
         { file: "javor x6.png", count: 6 },
         { file: "jilm x6.png", count: 6 },
-        { file: "kaštan x11.png", count: 11 },
-        { file: "lípa x9.png", count: 9 },
+        { file: "kastan x11.png", count: 11 },
+        { file: "lipa x9.png", count: 9 },
         { file: "jedle x6.png", count: 6 }
     ];
     baseTrees.forEach(t => {
