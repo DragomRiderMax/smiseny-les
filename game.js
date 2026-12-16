@@ -36,7 +36,7 @@ function buildDeck(includeAlps) {
 
     // Rozšíření Alpy
     if (includeAlps) {
-        for (let i = 0; i < 7; i++) cards.push("modřín x7.png");
+        for (let i = 0; i < 7; i++) cards.push("modrin x7.png");
         for (let i = 0; i < 7; i++) cards.push("limba x7.png");
         for (let i = 1; i <= 36; i++) cards.push(`a${i}.png`);
     }
