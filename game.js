@@ -63,9 +63,9 @@ let gameState = null;
 let selectedHandIndex = null;
 
 const lobbyEl = document.getElementById("lobby");
-const boardEl = document.getElementById("game-board");
-const previewEl = document.getElementById("card-preview");
-const previewImg = document.getElementById("preview-img");
+const boardEl = document.getElementById("gameBoard");
+const previewEl = document.getElementById("cardPreview");
+const previewImg = document.getElementById("previewImg");
 
 // Náhled karty při najetí myší
 function attachPreview(el, filename) {
@@ -158,10 +158,11 @@ function renderGame() {
     const oppRole = myRole === "p1" ? "p2" : "p1";
     const opp = gameState[oppRole];
 
-    // Horní info soupeře
-    document.getElementById("oppName").textContent = opp.name;
-    document.getElementById("oppHandCount").textContent = opp.hand.length;
-    document.getElementById("oppCaveCount").textContent = opp.cave;
+    // Jména hráčů
+    document.getElementById("myNameDisplay").textContent = `Tvůj les (${me.name})`;
+    document.getElementById("opponentName").textContent = opp.name;
+    document.getElementById("opponentHandCount").textContent = opp.hand.length;
+    document.getElementById("opponentCaveCount").textContent = opp.cave;
 
     // Dobírací balíček
     document.getElementById("deckCount").textContent = gameState.deck.length;
@@ -205,18 +206,18 @@ function renderGame() {
     // Tlačítka pro vybranou kartu
     const hasSel = selectedHandIndex !== null && me.hand[selectedHandIndex] !== undefined;
     document.getElementById("playTreeBtn").disabled = !hasSel;
-    document.getElementById("discardBtn").disabled = !hasSel;
-    document.getElementById("caveBtn").disabled = !hasSel;
+    document.getElementById("discardToClearingBtn").disabled = !hasSel;
+    document.getElementById("addToCaveBtn").disabled = !hasSel;
     document.getElementById("myCaveCount").textContent = me.cave;
 
     // Vykreslení obou lesů
     renderForest(document.getElementById("myForest"), me.forest, true);
-    renderForest(document.getElementById("oppForest"), opp.forest, false);
+    renderForest(document.getElementById("opponentForest"), opp.forest, false);
 }
 
 function renderForest(container, forestArray, isMine) {
     container.innerHTML = "";
-    forestArray.forEach((treeSlot, treeIdx) => {
+    forestArray.forEach((treeSlot) => {
         const slotEl = document.createElement("div");
         slotEl.className = "tree-slot";
 
@@ -277,7 +278,7 @@ function renderForest(container, forestArray, isMine) {
 // ==========================================
 
 // Dobrat z balíčku
-document.getElementById("drawDeckBtn").addEventListener("click", () => {
+document.getElementById("drawDeck").addEventListener("click", () => {
     if (!gameState || gameState.deck.length === 0) return alert("Balíček je prázdný!");
     const me = gameState[myRole];
     if (me.hand.length >= 10) return alert("Máš plnou ruku (max 10 karet)!");
@@ -298,7 +299,7 @@ document.getElementById("playTreeBtn").addEventListener("click", () => {
 });
 
 // Odložit kartu na mýtinu
-document.getElementById("discardBtn").addEventListener("click", () => {
+document.getElementById("discardToClearingBtn").addEventListener("click", () => {
     if (selectedHandIndex === null) return;
     const me = gameState[myRole];
     const card = me.hand.splice(selectedHandIndex, 1)[0];
@@ -308,35 +309,10 @@ document.getElementById("discardBtn").addEventListener("click", () => {
 });
 
 // Dát kartu do jeskyně
-document.getElementById("caveBtn").addEventListener("click", () => {
+document.getElementById("addToCaveBtn").addEventListener("click", () => {
     if (selectedHandIndex === null) return;
     const me = gameState[myRole];
     me.hand.splice(selectedHandIndex, 1);
     me.cave += 1;
     selectedHandIndex = null;
-    saveState();
-});
-
-// Vymazat mýtinu (při 10+ kartách)
-document.getElementById("clearClearingBtn").addEventListener("click", () => {
-    if (!gameState) return;
-    gameState.clearing = [];
-    saveState();
-});
-
-// Nové rozdání
-document.getElementById("newGameBtn").addEventListener("click", () => {
-    if (!gameState) return;
-    if (!confirm("Opravdu zamíchat všechny karty a rozdat znovu?")) return;
-    const initial = buildDeck(gameState.includeAlps);
-    gameState.deck = initial.deck;
-    gameState.clearing = [];
-    gameState.p1.hand = initial.p1Hand;
-    gameState.p1.forest = [];
-    gameState.p1.cave = 0;
-    gameState.p2.hand = initial.p2Hand;
-    gameState.p2.forest = [];
-    gameState.p2.cave = 0;
-    selectedHandIndex = null;
-    saveState();
-});
+    saveState
