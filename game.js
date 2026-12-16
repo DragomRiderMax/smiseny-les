@@ -316,7 +316,7 @@ function renderGame() {
     renderForest(document.getElementById("opponentForest"), opp.forest, false);
 }
 
-// Sestavení jednoho ekosystému stromu s přesným zarovnáním vůči středovému stromu
+// Sestavení jednoho ekosystému stromu s přesným zarovnáním vůči středovému stromu (polovina karty viditelná)
 function buildTreeSlotElement(treeSlot, isMine, withHoverPreview) {
     const slotEl = document.createElement("div");
     slotEl.className = "tree-slot";
@@ -326,15 +326,16 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview) {
     const leftCards = treeSlot.left || [];
     const rightCards = treeSlot.right || [];
 
-    // Každá přiložená karta vyčuhuje o 26px přes okraj předchozí karty
-    const stripSize = 26;
+    // Každá přiložená karta vyčuhuje přesně o polovinu své šířky (34px) / výšky (48px)
+    const stripX = 34;
+    const stripY = 48;
     const baseW = 68;
     const baseH = 98;
 
-    const padLeft = leftCards.length * stripSize;
-    const padRight = rightCards.length * stripSize;
-    const padTop = topCards.length * stripSize;
-    const padBottom = bottomCards.length * stripSize;
+    const padLeft = leftCards.length * stripX;
+    const padRight = rightCards.length * stripX;
+    const padTop = topCards.length * stripY;
+    const padBottom = bottomCards.length * stripY;
 
     slotEl.style.width = `${baseW + padLeft + padRight}px`;
     slotEl.style.height = `${baseH + padTop + padBottom}px`;
