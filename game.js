@@ -316,7 +316,7 @@ function renderGame() {
     renderForest(document.getElementById("opponentForest"), opp.forest, false);
 }
 
-// Sestavení jednoho ekosystému stromu včetně dynamického výpočtu okrajů a správného vrstvení karet
+// Sestavení jednoho ekosystému stromu s přesným zarovnáním vůči středovému stromu
 function buildTreeSlotElement(treeSlot, isMine, withHoverPreview) {
     const slotEl = document.createElement("div");
     slotEl.className = "tree-slot";
@@ -326,7 +326,7 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview) {
     const leftCards = treeSlot.left || [];
     const rightCards = treeSlot.right || [];
 
-    // Každá přiložená karta vyčuhuje o 26px přes okraj předchozí karty -> roztáhneme obal přesně o ten přesah
+    // Každá přiložená karta vyčuhuje o 26px přes okraj předchozí karty
     const stripSize = 26;
     const baseW = 68;
     const baseH = 98;
@@ -338,9 +338,8 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview) {
 
     slotEl.style.width = `${baseW + padLeft + padRight}px`;
     slotEl.style.height = `${baseH + padTop + padBottom}px`;
-    slotEl.style.padding = `${padTop}px ${padRight}px ${padBottom}px ${padLeft}px`;
 
-    // 4 strany kolem stromu (každá další karta má nižší z-index, aby zajela POD předchozí kartu)
+    // 4 strany kolem stromu napozicované přesně ke hranám středového stromu
     const sides = [
         { key: "top", list: topCards },
         { key: "bottom", list: bottomCards },
@@ -349,8 +348,24 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview) {
     ];
 
     sides.forEach(({ key, list }) => {
+        if (list.length === 0) return;
         const sideDiv = document.createElement("div");
         sideDiv.className = `side-${key}`;
+
+        if (key === "top") {
+            sideDiv.style.left = `${padLeft}px`;
+            sideDiv.style.top = "0px";
+        } else if (key === "bottom") {
+            sideDiv.style.left = `${padLeft}px`;
+            sideDiv.style.bottom = "0px";
+        } else if (key === "left") {
+            sideDiv.style.left = "0px";
+            sideDiv.style.top = `${padTop}px`;
+        } else if (key === "right") {
+            sideDiv.style.right = "0px";
+            sideDiv.style.top = `${padTop}px`;
+        }
+
         list.forEach((cFile, i) => {
             const cImg = document.createElement("img");
             cImg.src = `karty/${encodeURIComponent(cFile)}`;
@@ -361,15 +376,19 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview) {
         slotEl.appendChild(sideDiv);
     });
 
-    // Středový strom
+    // Středový strom na přesných souřadnicích [padLeft, padTop]
     const treeImg = document.createElement("img");
     treeImg.src = `karty/${encodeURIComponent(treeSlot.tree)}`;
     treeImg.className = "card-img tree-center";
+    treeImg.style.left = `${padLeft}px`;
+    treeImg.style.top = `${padTop}px`;
 
-    // Pokud je to můj les a mám vybranou kartu v ruce, zobrazím tlačítka pro zasunutí
+    // Pokud je to můj les a mám vybranou kartu v ruce, zobrazím tlačítka pro zasunutí přímo na stromě
     if (isMine && selectedHandIndex !== null) {
         const controls = document.createElement("div");
         controls.className = "attach-controls";
+        controls.style.left = `${padLeft}px`;
+        controls.style.top = `${padTop}px`;
         controls.innerHTML = `
             <button class="btn-top" data-side="top">▲</button>
             <button class="btn-left" data-side="left">◀</button>
