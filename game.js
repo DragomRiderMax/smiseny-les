@@ -192,4 +192,323 @@ document.getElementById("joinBtn").addEventListener("click", () => {
     myRole = "p2";
     undoHistory = [];
     updateUndoButton();
-    db.
+    db.ref("rooms/" + roomCode + "/p2/name").set(name).then(() => {
+        enterGame();
+    });
+});
+
+function enterGame() {
+    lobbyEl.classList.add("hidden");
+    boardEl.classList.remove("hidden");
+    document.getElementById("displayRoom").textContent = roomCode;
+    startListening();
+}
+
+function startListening() {
+    db.ref("rooms/" + roomCode).on("value", (snapshot) => {
+        const data = snapshot.val();
+        if (!data) return;
+        gameState = {
+            includeAlps: data.includeAlps || false,
+            winterCount: data.winterCount || 0,
+            deck: data.deck || [],
+            clearing: data.clearing || [],
+            p1: {
+                name: data.p1?.name || "Hráč 1",
+                hand: data.p1?.hand || [],
+                forest: data.p1?.forest || [],
+                cave: data.p1?.cave || 0
+            },
+            p2: {
+                name: data.p2?.name || "Hráč 2",
+                hand: data.p2?.hand || [],
+                forest: data.p2?.forest || [],
+                cave: data.p2?.cave || 0
+            }
+        };
+        renderGame();
+    });
+}
+
+function saveState() {
+    db.ref("rooms/" + roomCode).set(gameState);
+}
+
+// ==========================================
+// 4. VYKRESLENÍ STOLU A EKOSYSTÉMŮ STROMŮ
+// ==========================================
+function renderGame() {
+    if (!gameState) return;
+    const me = gameState[myRole];
+    const oppRole = myRole === "p1" ? "p2" : "p1";
+    const opp = gameState[oppRole];
+
+    // Ukazatel Zimy
+    const winterEl = document.getElementById("winterAlert");
+    if (gameState.winterCount > 0) {
+        winterEl.classList.remove("hidden");
+        if (gameState.winterCount >= 3) {
+            winterEl.classList.add("game-over");
+            winterEl.textContent = "❄️ ZIMA 3/3 – KONEC HRY!";
+        } else {
+            winterEl.classList.remove("game-over");
+            winterEl.textContent = `❄️ ZIMA: ${gameState.winterCount}/3`;
+        }
+    } else {
+        winterEl.classList.add("hidden");
+    }
+
+    // Jména hráčů
+    document.getElementById("myNameDisplay").textContent = `Tvůj les (${me.name})`;
+    document.getElementById("opponentName").textContent = opp.name;
+    document.getElementById("opponentHandCount").textContent = opp.hand.length;
+    document.getElementById("opponentCaveCount").textContent = opp.cave;
+
+    // Dobírací balíček
+    document.getElementById("deckCount").textContent = gameState.deck.length;
+
+    // Mýtina
+    const clearingEl = document.getElementById("clearingCards");
+    clearingEl.innerHTML = "";
+    document.getElementById("clearingCount").textContent = gameState.clearing.length;
+    gameState.clearing.forEach((cardFile, idx) => {
+        const img = document.createElement("img");
+        img.src = `karty/${encodeURIComponent(cardFile)}`;
+        img.className = "card-img";
+        img.title = "Klikni pro dobrání z mýtiny do ruky";
+        attachPreview(img, cardFile);
+        img.addEventListener("click", () => {
+            if (me.hand.length >= 10) return alert("Máš plnou ruku (max 10 karet)!");
+            pushUndoState();
+            const taken = gameState.clearing.splice(idx, 1)[0];
+            me.hand.push(taken);
+            selectedHandIndex = null;
+            saveState();
+        });
+        clearingEl.appendChild(img);
+    });
+
+    // Ruka hráče
+    const handEl = document.getElementById("myHand");
+    handEl.innerHTML = "";
+    document.getElementById("myHandCount").textContent = me.hand.length;
+    me.hand.forEach((cardFile, idx) => {
+        const img = document.createElement("img");
+        img.src = `karty/${encodeURIComponent(cardFile)}`;
+        img.className = "card-img" + (selectedHandIndex === idx ? " selected" : "");
+        attachPreview(img, cardFile);
+        img.addEventListener("click", () => {
+            selectedHandIndex = (selectedHandIndex === idx) ? null : idx;
+            renderGame();
+        });
+        handEl.appendChild(img);
+    });
+
+    // Tlačítka pro vybranou kartu
+    const hasSel = selectedHandIndex !== null && me.hand[selectedHandIndex] !== undefined;
+    document.getElementById("playTreeBtn").disabled = !hasSel;
+    document.getElementById("discardToClearingBtn").disabled = !hasSel;
+    document.getElementById("addToCaveBtn").disabled = !hasSel;
+    document.getElementById("myCaveCount").textContent = me.cave;
+
+    // Vykreslení obou lesů
+    renderForest(document.getElementById("myForest"), me.forest, true);
+    renderForest(document.getElementById("opponentForest"), opp.forest, false);
+}
+
+// Sestavení jednoho ekosystému stromu včetně dynamického výpočtu okrajů (aby se stromy nepřekrývaly)
+function buildTreeSlotElement(treeSlot, isMine, withHoverPreview) {
+    const slotEl = document.createElement("div");
+    slotEl.className = "tree-slot";
+
+    const topCards = treeSlot.top || [];
+    const bottomCards = treeSlot.bottom || [];
+    const leftCards = treeSlot.left || [];
+    const rightCards = treeSlot.right || [];
+
+    // Každá přiložená karta vyčuhuje o 16px přes okraj stromu -> roztáhneme obal přesně o ten přesah
+    const stripSize = 16;
+    const baseW = 68;
+    const baseH = 98;
+
+    const padLeft = leftCards.length * stripSize;
+    const padRight = rightCards.length * stripSize;
+    const padTop = topCards.length * stripSize;
+    const padBottom = bottomCards.length * stripSize;
+
+    slotEl.style.width = `${baseW + padLeft + padRight}px`;
+    slotEl.style.height = `${baseH + padTop + padBottom}px`;
+    slotEl.style.padding = `${padTop}px ${padRight}px ${padBottom}px ${padLeft}px`;
+
+    // 4 strany kolem stromu
+    const sides = [
+        { key: "top", list: topCards },
+        { key: "bottom", list: bottomCards },
+        { key: "left", list: leftCards },
+        { key: "right", list: rightCards }
+    ];
+
+    sides.forEach(({ key, list }) => {
+        const sideDiv = document.createElement("div");
+        sideDiv.className = `side-${key}`;
+        list.forEach(cFile => {
+            const cImg = document.createElement("img");
+            cImg.src = `karty/${encodeURIComponent(cFile)}`;
+            cImg.className = "card-img";
+            sideDiv.appendChild(cImg);
+        });
+        slotEl.appendChild(sideDiv);
+    });
+
+    // Středový strom
+    const treeImg = document.createElement("img");
+    treeImg.src = `karty/${encodeURIComponent(treeSlot.tree)}`;
+    treeImg.className = "card-img tree-center";
+
+    // Pokud je to můj les a mám vybranou kartu v ruce, zobrazím tlačítka pro zasunutí
+    if (isMine && selectedHandIndex !== null) {
+        const controls = document.createElement("div");
+        controls.className = "attach-controls";
+        controls.innerHTML = `
+            <button class="btn-top" data-side="top">▲</button>
+            <button class="btn-left" data-side="left">◀</button>
+            <button class="btn-right" data-side="right">▶</button>
+            <button class="btn-bottom" data-side="bottom">▼</button>
+        `;
+        controls.querySelectorAll("button").forEach(btn => {
+            btn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                pushUndoState();
+                const side = btn.getAttribute("data-side");
+                const me = gameState[myRole];
+                const card = me.hand.splice(selectedHandIndex, 1)[0];
+                if (!treeSlot[side]) treeSlot[side] = [];
+                treeSlot[side].push(card);
+                selectedHandIndex = null;
+                saveState();
+            });
+        });
+        slotEl.appendChild(controls);
+    }
+
+    slotEl.appendChild(treeImg);
+
+    if (withHoverPreview) {
+        attachTreeEcosystemPreview(slotEl, treeSlot);
+    }
+
+    return slotEl;
+}
+
+function renderForest(container, forestArray, isMine) {
+    container.innerHTML = "";
+    forestArray.forEach((treeSlot) => {
+        const slotEl = buildTreeSlotElement(treeSlot, isMine, true);
+        container.appendChild(slotEl);
+    });
+}
+
+// ==========================================
+// 5. AKČNÍ TLAČÍTKA
+// ==========================================
+
+// Tlačítko Zpět (vrátí až 3 poslední kroky)
+document.getElementById("undoBtn").addEventListener("click", () => {
+    if (undoHistory.length === 0) return;
+    gameState = undoHistory.pop();
+    selectedHandIndex = null;
+    updateUndoButton();
+    saveState();
+});
+
+// Dobrat z balíčku (včetně automatického vyhodnocení karet Zima)
+document.getElementById("drawDeck").addEventListener("click", () => {
+    if (!gameState || gameState.deck.length === 0) return alert("Balíček je prázdný!");
+    if (gameState.winterCount >= 3) return alert("Už přišla třetí Zima, hra skončila!");
+    const me = gameState[myRole];
+    if (me.hand.length >= 10) return alert("Máš plnou ruku (max 10 karet)!");
+
+    pushUndoState();
+
+    while (gameState.deck.length > 0) {
+        const card = gameState.deck.pop();
+        if (card === "zima x3.png") {
+            gameState.winterCount += 1;
+            if (gameState.winterCount >= 3) {
+                selectedHandIndex = null;
+                saveState();
+                alert("❄️ Vyšla 3. karta ZIMA! Hra okamžitě končí, spočítejte body!");
+                return;
+            } else {
+                alert(`❄️ Vyšla karta ZIMA (${gameState.winterCount}/3)! Dobíráš další kartu.`);
+            }
+        } else {
+            me.hand.push(card);
+            break;
+        }
+    }
+
+    selectedHandIndex = null;
+    saveState();
+});
+
+// Zasadit vybranou kartu jako nový strom (nebo sazenici)
+document.getElementById("playTreeBtn").addEventListener("click", () => {
+    if (selectedHandIndex === null) return;
+    pushUndoState();
+    const me = gameState[myRole];
+    const card = me.hand.splice(selectedHandIndex, 1)[0];
+    me.forest.push({ tree: card, top: [], bottom: [], left: [], right: [] });
+    selectedHandIndex = null;
+    saveState();
+});
+
+// Odložit kartu na mýtinu
+document.getElementById("discardToClearingBtn").addEventListener("click", () => {
+    if (selectedHandIndex === null) return;
+    pushUndoState();
+    const me = gameState[myRole];
+    const card = me.hand.splice(selectedHandIndex, 1)[0];
+    gameState.clearing.push(card);
+    selectedHandIndex = null;
+    saveState();
+});
+
+// Dát kartu do jeskyně
+document.getElementById("addToCaveBtn").addEventListener("click", () => {
+    if (selectedHandIndex === null) return;
+    pushUndoState();
+    const me = gameState[myRole];
+    me.hand.splice(selectedHandIndex, 1);
+    me.cave += 1;
+    selectedHandIndex = null;
+    saveState();
+});
+
+// Vymazat mýtinu (při 10+ kartách)
+document.getElementById("clearClearingBtn").addEventListener("click", () => {
+    if (!gameState) return;
+    pushUndoState();
+    gameState.clearing = [];
+    saveState();
+});
+
+// Nové rozdání
+document.getElementById("newGameBtn").addEventListener("click", () => {
+    if (!gameState) return;
+    if (!confirm("Opravdu zamíchat všechny karty a rozdat znovu?")) return;
+    undoHistory = [];
+    updateUndoButton();
+    const initial = buildDeck(gameState.includeAlps);
+    gameState.winterCount = 0;
+    gameState.deck = initial.deck;
+    gameState.clearing = [];
+    gameState.p1.hand = initial.p1Hand;
+    gameState.p1.forest = [];
+    gameState.p1.cave = 0;
+    gameState.p2.hand = initial.p2Hand;
+    gameState.p2.forest = [];
+    gameState.p2.cave = 0;
+    selectedHandIndex = null;
+    saveState();
+});
