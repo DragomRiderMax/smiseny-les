@@ -29,16 +29,16 @@ function buildDeck(includeAlps) {
         for (let i = 0; i < t.count; i++) cards.push(t.file);
     });
 
-    // Základní hra - dělené karty (1 až 115)
-    for (let i = 1; i <= 115; i++) {
-        cards.push(`${i}.png`);
+    // Základní hra - dělené karty (pouze c70 až c161)
+    for (let i = 70; i <= 161; i++) {
+        cards.push(`c${i}.png`);
     }
 
-    // Rozšíření Alpy
+    // Rozšíření Alpy (pouze stromy + a15 až a36)
     if (includeAlps) {
         for (let i = 0; i < 7; i++) cards.push("modrin x7.png");
         for (let i = 0; i < 7; i++) cards.push("limba x7.png");
-        for (let i = 1; i <= 36; i++) cards.push(`a${i}.png`);
+        for (let i = 15; i <= 36; i++) cards.push(`a${i}.png`);
     }
 
     // Zamíchání (Fisher-Yates)
