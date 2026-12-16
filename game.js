@@ -1,5 +1,5 @@
 // ==========================================
-// 1. NASTAVENÍ FIREBASE (Sem vlož svůj klíč)
+// 1. NASTAVENÍ FIREBASE
 // ==========================================
 const firebaseConfig = {
     databaseURL: "https://smiseny-les-default-rtdb.europe-west1.firebasedatabase.app"
@@ -14,127 +14,329 @@ const db = firebase.database();
 function buildDeck(includeAlps) {
     let cards = [];
 
-    // Základní stromy
+    // Základní hra - stromy
     const baseTrees = [
-        { file: "borovice x7.png", count: 7 },
-        { file: "briza x10.png", count: 10 },
         { file: "buk x10.png", count: 10 },
+        { file: "bříza x10.png", count: 10 },
         { file: "dub x7.png", count: 7 },
         { file: "javor x6.png", count: 6 },
-        { file: "jedle x6.png", count: 6 },
-        { file: "kastan x11.png", count: 11 },
-        { file: "lipa x9.png", count: 9 }
+        { file: "jilm x6.png", count: 6 },
+        { file: "kaštan x11.png", count: 11 },
+        { file: "lípa x9.png", count: 9 },
+        { file: "jedle x6.png", count: 6 }
     ];
-
     baseTrees.forEach(t => {
         for (let i = 0; i < t.count; i++) cards.push(t.file);
     });
 
-    // Základní dělené karty (c70 až c161)
-    for (let i = 70; i <= 161; i++) {
-        cards.push(`c${i}.png`);
+    // Základní hra - dělené karty (1 až 115)
+    for (let i = 1; i <= 115; i++) {
+        cards.push(`${i}.png`);
     }
 
     // Rozšíření Alpy
     if (includeAlps) {
-        for (let i = 0; i < 7; i++) {
-            cards.push("borovice L x7.png");
-            cards.push("modrin x7.png");
-        }
-        for (let i = 15; i <= 36; i++) {
-            cards.push(`a${i}.png`);
-        }
+        for (let i = 0; i < 7; i++) cards.push("modřín x7.png");
+        for (let i = 0; i < 7; i++) cards.push("limba x7.png");
+        for (let i = 1; i <= 36; i++) cards.push(`a${i}.png`);
     }
 
-    // Zamíchání hlavního balíčku
-    shuffle(cards);
+    // Zamíchání (Fisher-Yates)
+    for (let i = cards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [cards[i], cards[j]] = [cards[j], cards[i]];
+    }
 
-    // Rozdání 6 karet každému hráči ještě před vložením zimy (podle pravidel)
+    // Rozdání 6 karet každému hráči
     const p1Hand = cards.splice(0, 6);
     const p2Hand = cards.splice(0, 6);
-
-    // Vložení 3 karet zimy do spodní třetiny balíčku
-    const third = Math.floor(cards.length / 3);
-    const bottomThird = cards.splice(cards.length - third, third);
-    bottomThird.push("zima x3.png", "zima x3.png", "zima x3.png");
-    shuffle(bottomThird);
-    cards = cards.concat(bottomThird);
 
     return { deck: cards, p1Hand, p2Hand };
 }
 
-function shuffle(array) {
-    for (let i = array.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [array[i], array[j]] = [array[j], array[i]];
-    }
+// ==========================================
+// 3. STAV HRY A SÍŤOVÁ SYNCHRONIZACE
+// ==========================================
+let roomCode = "";
+let myRole = "p1"; // p1 nebo p2
+let gameState = null;
+let selectedHandIndex = null;
+
+const lobbyEl = document.getElementById("lobby");
+const boardEl = document.getElementById("game-board");
+const previewEl = document.getElementById("card-preview");
+const previewImg = document.getElementById("preview-img");
+
+// Náhled karty při najetí myší
+function attachPreview(el, filename) {
+    el.addEventListener("mouseenter", () => {
+        previewImg.src = `karty/${encodeURIComponent(filename)}`;
+        previewEl.classList.remove("hidden");
+    });
+    el.addEventListener("mouseleave", () => {
+        previewEl.classList.add("hidden");
+    });
 }
 
-// ==========================================
-// 3. STAV HRY A MULTIPLAYER
-// ==========================================
-let roomRef = null;
-let myRole = null; // "p1" nebo "p2"
-let selectedCardIndex = null;
-let gameState = null;
-
-// UI prvky
-const lobby = document.getElementById("lobby");
-const gameBoard = document.getElementById("gameBoard");
-const previewBox = document.getElementById("cardPreview");
-const previewImg = document.getElementById("previewImg");
-
-// Založení hry
-document.getElementById("createBtn").onclick = () => {
+// Založit novou hru (hráč 1)
+document.getElementById("createBtn").addEventListener("click", () => {
     const name = document.getElementById("playerName").value.trim() || "Hráč 1";
-    const room = document.getElementById("roomCode").value.trim().toLowerCase();
-    const includeAlps = document.getElementById("includeAlps").checked;
-
-    if (!room) return alert("Zadej kód místnosti!");
+    roomCode = document.getElementById("roomCode").value.trim().toLowerCase();
+    if (!roomCode) return alert("Zadej kód místnosti!");
 
     myRole = "p1";
+    const includeAlps = document.getElementById("includeAlps").checked;
     const initial = buildDeck(includeAlps);
 
     const newState = {
-        includeAlps,
+        includeAlps: includeAlps,
         deck: initial.deck,
         clearing: [],
-        winterCount: 0,
-        p1: { name, hand: initial.p1Hand, forest: [], cave: 0 },
-        p2: { name: "Čekám na soupeře...", hand: initial.p2Hand, forest: [], cave: 0 }
+        p1: { name: name, hand: initial.p1Hand, forest: [], cave: 0 },
+        p2: { name: "Soupeř", hand: initial.p2Hand, forest: [], cave: 0 }
     };
 
-    roomRef = db.ref("rooms/" + room);
-    roomRef.set(newState).then(() => startListening(room));
-};
+    db.ref("rooms/" + roomCode).set(newState).then(() => {
+        enterGame();
+    });
+});
 
-// Připojení ke hře
-document.getElementById("joinBtn").onclick = () => {
+// Připojit se ke hře (hráč 2)
+document.getElementById("joinBtn").addEventListener("click", () => {
     const name = document.getElementById("playerName").value.trim() || "Hráč 2";
-    const room = document.getElementById("roomCode").value.trim().toLowerCase();
-
-    if (!room) return alert("Zadej kód místnosti!");
+    roomCode = document.getElementById("roomCode").value.trim().toLowerCase();
+    if (!roomCode) return alert("Zadej kód místnosti!");
 
     myRole = "p2";
-    roomRef = db.ref("rooms/" + room);
-    roomRef.once("value", snap => {
-        if (!snap.exists()) return alert("Místnost neexistuje!");
-        roomRef.child("p2/name").set(name);
-        startListening(room);
+    db.ref("rooms/" + roomCode + "/p2/name").set(name).then(() => {
+        enterGame();
     });
-};
+});
 
-function startListening(room) {
-    lobby.classList.add("hidden");
-    gameBoard.classList.remove("hidden");
-    document.getElementById("displayRoom").textContent = room;
+function enterGame() {
+    lobbyEl.classList.add("hidden");
+    boardEl.classList.remove("hidden");
+    document.getElementById("displayRoom").textContent = roomCode;
+    startListening();
+}
 
-    roomRef.on("value", snap => {
-        gameState = snap.val();
-        if (gameState) renderGame();
+function startListening() {
+    db.ref("rooms/" + roomCode).on("value", (snapshot) => {
+        const data = snapshot.val();
+        if (!data) return;
+        gameState = {
+            includeAlps: data.includeAlps || false,
+            deck: data.deck || [],
+            clearing: data.clearing || [],
+            p1: {
+                name: data.p1?.name || "Hráč 1",
+                hand: data.p1?.hand || [],
+                forest: data.p1?.forest || [],
+                cave: data.p1?.cave || 0
+            },
+            p2: {
+                name: data.p2?.name || "Hráč 2",
+                hand: data.p2?.hand || [],
+                forest: data.p2?.forest || [],
+                cave: data.p2?.cave || 0
+            }
+        };
+        renderGame();
+    });
+}
+
+function saveState() {
+    db.ref("rooms/" + roomCode).set(gameState);
+}
+
+// ==========================================
+// 4. VYKRESLENÍ STOLU A INTERAKCE
+// ==========================================
+function renderGame() {
+    if (!gameState) return;
+    const me = gameState[myRole];
+    const oppRole = myRole === "p1" ? "p2" : "p1";
+    const opp = gameState[oppRole];
+
+    // Horní info soupeře
+    document.getElementById("oppName").textContent = opp.name;
+    document.getElementById("oppHandCount").textContent = opp.hand.length;
+    document.getElementById("oppCaveCount").textContent = opp.cave;
+
+    // Dobírací balíček
+    document.getElementById("deckCount").textContent = gameState.deck.length;
+
+    // Mýtina
+    const clearingEl = document.getElementById("clearingCards");
+    clearingEl.innerHTML = "";
+    document.getElementById("clearingCount").textContent = gameState.clearing.length;
+    gameState.clearing.forEach((cardFile, idx) => {
+        const img = document.createElement("img");
+        img.src = `karty/${encodeURIComponent(cardFile)}`;
+        img.className = "card-img";
+        img.title = "Klikni pro dobrání z mýtiny do ruky";
+        attachPreview(img, cardFile);
+        img.addEventListener("click", () => {
+            if (me.hand.length >= 10) return alert("Máš plnou ruku (max 10 karet)!");
+            const taken = gameState.clearing.splice(idx, 1)[0];
+            me.hand.push(taken);
+            selectedHandIndex = null;
+            saveState();
+        });
+        clearingEl.appendChild(img);
+    });
+
+    // Ruka hráče
+    const handEl = document.getElementById("myHand");
+    handEl.innerHTML = "";
+    document.getElementById("myHandCount").textContent = me.hand.length;
+    me.hand.forEach((cardFile, idx) => {
+        const img = document.createElement("img");
+        img.src = `karty/${encodeURIComponent(cardFile)}`;
+        img.className = "card-img" + (selectedHandIndex === idx ? " selected" : "");
+        attachPreview(img, cardFile);
+        img.addEventListener("click", () => {
+            selectedHandIndex = (selectedHandIndex === idx) ? null : idx;
+            renderGame();
+        });
+        handEl.appendChild(img);
+    });
+
+    // Tlačítka pro vybranou kartu
+    const hasSel = selectedHandIndex !== null && me.hand[selectedHandIndex] !== undefined;
+    document.getElementById("playTreeBtn").disabled = !hasSel;
+    document.getElementById("discardBtn").disabled = !hasSel;
+    document.getElementById("caveBtn").disabled = !hasSel;
+    document.getElementById("myCaveCount").textContent = me.cave;
+
+    // Vykreslení obou lesů
+    renderForest(document.getElementById("myForest"), me.forest, true);
+    renderForest(document.getElementById("oppForest"), opp.forest, false);
+}
+
+function renderForest(container, forestArray, isMine) {
+    container.innerHTML = "";
+    forestArray.forEach((treeSlot, treeIdx) => {
+        const slotEl = document.createElement("div");
+        slotEl.className = "tree-slot";
+
+        // 4 strany kolem stromu
+        const sides = ["top", "bottom", "left", "right"];
+        sides.forEach(side => {
+            const sideDiv = document.createElement("div");
+            sideDiv.className = `side-${side}`;
+            const cardsOnSide = treeSlot[side] || [];
+            cardsOnSide.forEach(cFile => {
+                const cImg = document.createElement("img");
+                cImg.src = `karty/${encodeURIComponent(cFile)}`;
+                cImg.className = "card-img";
+                attachPreview(cImg, cFile);
+                sideDiv.appendChild(cImg);
+            });
+            slotEl.appendChild(sideDiv);
+        });
+
+        // Středový strom
+        const treeImg = document.createElement("img");
+        treeImg.src = `karty/${encodeURIComponent(treeSlot.tree)}`;
+        treeImg.className = "card-img tree-center";
+        attachPreview(treeImg, treeSlot.tree);
+
+        // Pokud je to můj les a mám vybranou kartu v ruce, zobrazím tlačítka pro zasunutí
+        if (isMine && selectedHandIndex !== null) {
+            const controls = document.createElement("div");
+            controls.className = "attach-controls";
+            controls.innerHTML = `
+                <button class="btn-top" data-side="top">▲</button>
+                <button class="btn-left" data-side="left">◀</button>
+                <button class="btn-right" data-side="right">▶</button>
+                <button class="btn-bottom" data-side="bottom">▼</button>
+            `;
+            controls.querySelectorAll("button").forEach(btn => {
+                btn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    const side = btn.getAttribute("data-side");
+                    const me = gameState[myRole];
+                    const card = me.hand.splice(selectedHandIndex, 1)[0];
+                    if (!treeSlot[side]) treeSlot[side] = [];
+                    treeSlot[side].push(card);
+                    selectedHandIndex = null;
+                    saveState();
+                });
+            });
+            slotEl.appendChild(controls);
+        }
+
+        slotEl.appendChild(treeImg);
+        container.appendChild(slotEl);
     });
 }
 
 // ==========================================
-// 4. HERNÍ AKCE
+// 5. AKČNÍ TLAČÍTKA
 // ==========================================
+
+// Dobrat z balíčku
+document.getElementById("drawDeckBtn").addEventListener("click", () => {
+    if (!gameState || gameState.deck.length === 0) return alert("Balíček je prázdný!");
+    const me = gameState[myRole];
+    if (me.hand.length >= 10) return alert("Máš plnou ruku (max 10 karet)!");
+    const card = gameState.deck.pop();
+    me.hand.push(card);
+    selectedHandIndex = null;
+    saveState();
+});
+
+// Zasadit vybranou kartu jako nový strom (nebo sazenici)
+document.getElementById("playTreeBtn").addEventListener("click", () => {
+    if (selectedHandIndex === null) return;
+    const me = gameState[myRole];
+    const card = me.hand.splice(selectedHandIndex, 1)[0];
+    me.forest.push({ tree: card, top: [], bottom: [], left: [], right: [] });
+    selectedHandIndex = null;
+    saveState();
+});
+
+// Odložit kartu na mýtinu
+document.getElementById("discardBtn").addEventListener("click", () => {
+    if (selectedHandIndex === null) return;
+    const me = gameState[myRole];
+    const card = me.hand.splice(selectedHandIndex, 1)[0];
+    gameState.clearing.push(card);
+    selectedHandIndex = null;
+    saveState();
+});
+
+// Dát kartu do jeskyně
+document.getElementById("caveBtn").addEventListener("click", () => {
+    if (selectedHandIndex === null) return;
+    const me = gameState[myRole];
+    me.hand.splice(selectedHandIndex, 1);
+    me.cave += 1;
+    selectedHandIndex = null;
+    saveState();
+});
+
+// Vymazat mýtinu (při 10+ kartách)
+document.getElementById("clearClearingBtn").addEventListener("click", () => {
+    if (!gameState) return;
+    gameState.clearing = [];
+    saveState();
+});
+
+// Nové rozdání
+document.getElementById("newGameBtn").addEventListener("click", () => {
+    if (!gameState) return;
+    if (!confirm("Opravdu zamíchat všechny karty a rozdat znovu?")) return;
+    const initial = buildDeck(gameState.includeAlps);
+    gameState.deck = initial.deck;
+    gameState.clearing = [];
+    gameState.p1.hand = initial.p1Hand;
+    gameState.p1.forest = [];
+    gameState.p1.cave = 0;
+    gameState.p2.hand = initial.p2Hand;
+    gameState.p2.forest = [];
+    gameState.p2.cave = 0;
+    selectedHandIndex = null;
+    saveState();
+});
