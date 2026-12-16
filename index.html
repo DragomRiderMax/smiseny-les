@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smíšený les – Online stůl</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+</head>
+<body>
+
+    <!-- Úvodní lobby -->
+    <div id="lobby" class="overlay">
+        <div class="modal">
+            <h1>🌲 Smíšený les</h1>
+            <p>Virtuální stůl pro dva hráče</p>
+            
+            <div class="form-group">
+                <label>Tvoje jméno:</label>
+                <input type="text" id="playerName" placeholder="Např. Jirka" value="Hráč 1">
+            </div>
+
+            <div class="form-group">
+                <label>Kód místnosti:</label>
+                <input type="text" id="roomCode" placeholder="Např. les123">
+            </div>
+
+            <div class="form-group checkbox-group">
+                <label>
+                    <input type="checkbox" id="includeAlps" checked>
+                    Přidat rozšíření Alpy
+                </label>
+            </div>
+
+            <div class="buttons">
+                <button id="createBtn" class="btn primary">Založit novou hru</button>
+                <button id="joinBtn" class="btn secondary">Připojit se ke hře</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Herní plocha -->
+    <div id="gameBoard" class="hidden">
+        <!-- Horní lišta -->
+        <header>
+            <div class="room-info">Místnost: <strong id="displayRoom"></strong></div>
+            <div id="winterAlert" class="winter-badge hidden">❄️ ZIMA: 0/3</div>
+            <div class="controls">
+                <button id="clearClearingBtn" class="btn small danger">Vymazat mýtinu (10+)</button>
+                <button id="newGameBtn" class="btn small">Nové rozdání</button>
+            </div>
+        </header>
+
+        <!-- Les soupeře -->
+        <section class="forest-zone opponent-zone">
+            <div class="zone-header">
+                <span id="opponentName">Soupeř</span>
+                <span>Karet v ruce: <strong id="opponentHandCount">0</strong> | V jeskyni: <strong id="opponentCaveCount">0</strong></span>
+            </div>
+            <div id="opponentForest" class="forest-grid"></div>
+        </section>
+
+        <!-- Střed stolu: Balíček + Mýtina -->
+        <section class="center-table">
+            <div class="deck-area">
+                <div id="drawDeck" class="card-slot deck" title="Klikni pro dobrání karty">
+                    <img src="karty/back.png" alt="Balíček">
+                    <span id="deckCount" class="counter">0</span>
+                </div>
+                <small>Dobrat z balíčku</small>
+            </div>
+
+            <div class="clearing-area">
+                <div class="zone-header">
+                    <span>Mýtina (<span id="clearingCount">0</span>/10)</span>
+                    <button id="discardToClearingBtn" class="btn tiny" disabled>Odhodit vybranou na mýtinu</button>
+                </div>
+                <div id="clearingCards" class="cards-row"></div>
+            </div>
+        </section>
+
+        <!-- Tvůj les -->
+        <section class="forest-zone my-zone">
+            <div class="zone-header">
+                <span id="myNameDisplay">Tvůj les</span>
+                <div class="my-actions">
+                    <button id="playTreeBtn" class="btn tiny primary" disabled>Zasadit jako strom (nebo sazenici)</button>
+                    <button id="addToCaveBtn" class="btn tiny" disabled>Do jeskyně (<span id="myCaveCount">0</span>)</button>
+                </div>
+            </div>
+            <div id="myForest" class="forest-grid"></div>
+        </section>
+
+        <!-- Tvoje ruka -->
+        <section class="hand-zone">
+            <div class="zone-header">
+                <span>Tvoje ruka (<span id="myHandCount">0</span>/10) – klikni na kartu pro výběr, najeď myší pro zvětšení</span>
+            </div>
+            <div id="myHand" class="cards-row hand-row"></div>
+        </section>
+    </div>
+
+    <!-- Lupa při najetí na kartu -->
+    <div id="cardPreview" class="hidden">
+        <img id="previewImg" src="" alt="Náhled karty">
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>

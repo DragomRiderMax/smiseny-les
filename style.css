@@ -1,0 +1,264 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+    background-color: #1e2d24;
+    color: #f0f4f1;
+    height: 100vh;
+    overflow-x: hidden;
+}
+
+.hidden { display: none !important; }
+
+/* Lobby */
+.overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 25, 19, 0.92);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+}
+
+.modal {
+    background: #2a3f33;
+    padding: 2rem;
+    border-radius: 12px;
+    width: 360px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    text-align: center;
+}
+
+.modal h1 { margin-bottom: 0.3rem; color: #a3d9a5; }
+.modal p { margin-bottom: 1.5rem; color: #b8c9be; font-size: 0.9rem; }
+
+.form-group { margin-bottom: 1rem; text-align: left; }
+.form-group label { display: block; margin-bottom: 0.3rem; font-size: 0.85rem; }
+.form-group input[type="text"] {
+    width: 100%;
+    padding: 0.6rem;
+    border-radius: 6px;
+    border: 1px solid #4a6b58;
+    background: #1a2920;
+    color: white;
+}
+
+.checkbox-group label { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+
+.buttons { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 1.5rem; }
+
+/* Tlačítka */
+.btn {
+    padding: 0.6rem 1rem;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: 0.15s;
+}
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn.primary { background: #4caf50; color: white; }
+.btn.primary:hover:not(:disabled) { background: #43a047; }
+.btn.secondary { background: #3b5948; color: white; }
+.btn.secondary:hover:not(:disabled) { background: #496e59; }
+.btn.danger { background: #c62828; color: white; }
+.btn.small { padding: 0.35rem 0.7rem; font-size: 0.8rem; }
+.btn.tiny { padding: 0.25rem 0.6rem; font-size: 0.75rem; }
+
+/* Hlavička */
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 1.2rem;
+    background: #142019;
+    border-bottom: 1px solid #324a3c;
+}
+
+.winter-badge {
+    background: #0288d1;
+    padding: 0.25rem 0.8rem;
+    border-radius: 20px;
+    font-weight: bold;
+    font-size: 0.85rem;
+}
+
+/* Herní zóny */
+#gameBoard {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+}
+
+.forest-zone {
+    flex: 1;
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid #2f4739;
+    overflow-x: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.opponent-zone { background: #19261e; }
+.my-zone { background: #213328; }
+
+.zone-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+    margin-bottom: 0.4rem;
+    color: #b8d0c1;
+}
+
+/* Střed stolu */
+.center-table {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 0.6rem 1.2rem;
+    background: #273b2f;
+    border-bottom: 1px solid #385443;
+    min-height: 145px;
+}
+
+.deck-area { text-align: center; }
+.deck {
+    position: relative;
+    width: 75px;
+    height: 112px;
+    cursor: pointer;
+    border-radius: 6px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+    transition: transform 0.15s;
+}
+.deck:hover { transform: scale(1.05); }
+.deck img { width: 100%; height: 100%; border-radius: 6px; object-fit: cover; }
+.deck .counter {
+    position: absolute;
+    bottom: 5px;
+    right: 5px;
+    background: rgba(0,0,0,0.8);
+    padding: 2px 6px;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    font-weight: bold;
+}
+
+.clearing-area { flex: 1; overflow-x: auto; }
+.cards-row {
+    display: flex;
+    gap: 0.5rem;
+    min-height: 112px;
+    align-items: center;
+}
+
+/* Karty */
+.card {
+    width: 75px;
+    height: 112px;
+    border-radius: 6px;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.15s, box-shadow 0.15s;
+    flex-shrink: 0;
+}
+.card img {
+    width: 100%;
+    height: 100%;
+    border-radius: 6px;
+    object-fit: cover;
+    display: block;
+}
+.card.selected {
+    transform: translateY(-10px);
+    box-shadow: 0 0 0 3px #ffeb3b, 0 8px 15px rgba(0,0,0,0.5);
+}
+
+/* Ruka hráče */
+.hand-zone {
+    background: #142019;
+    padding: 0.5rem 1rem;
+    min-height: 145px;
+}
+
+/* Stromy a zasouvání karet ze 4 stran */
+.forest-grid {
+    display: flex;
+    gap: 3.5rem;
+    padding: 2.2rem 2.5rem;
+    align-items: center;
+    flex: 1;
+}
+
+.tree-slot {
+    position: relative;
+    width: 80px;
+    height: 120px;
+    flex-shrink: 0;
+}
+
+.tree-main {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    z-index: 10;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+}
+.tree-main img { width: 100%; height: 100%; border-radius: 6px; }
+
+/* Zasunuté karty pod stromem */
+.attached-stack {
+    position: absolute;
+    display: flex;
+    z-index: 5;
+}
+
+.attached-top {
+    bottom: 65%;
+    left: 0;
+    flex-direction: column-reverse;
+}
+.attached-bottom {
+    top: 65%;
+    left: 0;
+    flex-direction: column;
+}
+.attached-left {
+    right: 60%;
+    top: 0;
+    flex-direction: row-reverse;
+}
+.attached-right {
+    left: 60%;
+    top: 0;
+    flex-direction: row;
+}
+
+.attached-card {
+    width: 80px;
+    height: 120px;
+    border-radius: 6px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+}
+.attached-card img { width: 100%; height: 100%; border-radius: 6px; }
+
+/* Posun více karet na stejné straně (např. zajíci nebo netopýři) */
+.attached-top .attached-card + .attached-card { margin-bottom: -85px; }
+.attached-bottom .attached-card + .attached-card { margin-top: -85px; }
+.attached-left .attached-card + .attached-card { margin-right: -50px; }
+.attached-right .attached-card + .attached-card { margin-left: -50px; }
+
+/* Tlačítka pro zasunutí karty kolem stromu */
+.tuck-btn {
+    position: absolute;
+    background: rgba(255, 235, 59, 0.9);
+    color: #111;
+    border: none;
+    border-radius: 5
