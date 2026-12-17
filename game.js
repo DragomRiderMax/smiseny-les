@@ -51,6 +51,12 @@ function buildDeck(includeAlps) {
     const p1Hand = cards.splice(0, 6);
     const p2Hand = cards.splice(0, 6);
 
+    // Pravidlo pro 2 hráče: odstranit 30 náhodných karet z balíčku před přimícháním Zimy
+    const removeCount = 30;
+    if (cards.length > removeCount) {
+        cards.splice(0, removeCount);
+    }
+
     // Spodní třetina balíčku:
     // 1. Vezmeme spodní třetinu a zamícháme do ní 2 karty Zima
     const thirdSize = Math.floor(cards.length / 3);
@@ -258,11 +264,12 @@ function renderGame() {
         winterEl.classList.add("hidden");
     }
 
-    // Jména hráčů
+    // Jména hráčů a počítadla karet v ruce / jeskyni
     document.getElementById("myNameDisplay").textContent = `Tvůj les (${me.name})`;
     document.getElementById("opponentName").textContent = opp.name;
     document.getElementById("opponentHandCount").textContent = opp.hand.length;
-    document.getElementById("opponentCaveCount").textContent = opp.cave;
+    const oppCaveEl = document.getElementById("opponentCaveCount");
+    if (oppCaveEl) oppCaveEl.textContent = opp.cave || 0;
 
     // Dobírací balíček
     document.getElementById("deckCount").textContent = gameState.deck.length;
@@ -304,12 +311,13 @@ function renderGame() {
         handEl.appendChild(img);
     });
 
-    // Tlačítka pro vybranou kartu
+    // Tlačítka pro vybranou kartu a moje jeskyně
     const hasSel = selectedHandIndex !== null && me.hand[selectedHandIndex] !== undefined;
     document.getElementById("playTreeBtn").disabled = !hasSel;
     document.getElementById("discardToClearingBtn").disabled = !hasSel;
     document.getElementById("addToCaveBtn").disabled = !hasSel;
-    document.getElementById("myCaveCount").textContent = me.cave;
+    const myCaveEl = document.getElementById("myCaveCount");
+    if (myCaveEl) myCaveEl.textContent = me.cave || 0;
 
     // Vykreslení obou lesů
     renderForest(document.getElementById("myForest"), me.forest, true);
@@ -501,7 +509,7 @@ document.getElementById("addToCaveBtn").addEventListener("click", () => {
     pushUndoState();
     const me = gameState[myRole];
     me.hand.splice(selectedHandIndex, 1);
-    me.cave += 1;
+    me.cave = (me.cave || 0) + 1;
     selectedHandIndex = null;
     saveState();
 });
