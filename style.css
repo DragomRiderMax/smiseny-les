@@ -145,6 +145,14 @@ header {
 }
 
 /* Karty */
+.card-img,
+.tree-slot {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
 .card-img {
     width: 68px;
     height: 98px;
@@ -155,9 +163,11 @@ header {
     cursor: pointer;
     flex-shrink: 0;
 }
-.card-img:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 10px rgba(0,0,0,0.7);
+@media (hover: hover) {
+    .card-img:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 10px rgba(0,0,0,0.7);
+    }
 }
 .card-img.selected {
     outline: 3px solid #f6e05e;
@@ -344,11 +354,25 @@ header {
     transform: translateX(-50%);
     z-index: 90;
     pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    max-height: calc(100vh - 70px);
     background: rgba(15, 25, 19, 0.96);
-    padding: 14px;
+    padding: 12px 14px 14px;
     border-radius: 10px;
     border: 2px solid #5c7d69;
     box-shadow: 0 12px 32px rgba(0,0,0,0.85);
+}
+#cardPreview.touch-preview {
+    pointer-events: auto;
+    cursor: pointer;
+}
+.preview-close-btn {
+    pointer-events: auto;
+    align-self: flex-end;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.5);
 }
 #cardPreview.preview-top {
     top: 46px;
@@ -359,7 +383,9 @@ header {
     top: auto;
 }
 #cardPreview > img {
-    width: 276px;
+    width: auto;
+    max-width: 276px;
+    max-height: calc(100vh - 125px);
     height: auto;
     border-radius: 8px;
     display: block;
