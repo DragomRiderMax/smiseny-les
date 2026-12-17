@@ -568,3 +568,68 @@ document.getElementById("newGameBtn").addEventListener("click", () => {
     selectedHandIndex = null;
     saveState();
 });
+
+// ==========================================
+// 6. VÝPOČET A ZOBRAZENÍ BODŮ
+// ==========================================
+function renderScoreModal() {
+    if (!gameState || typeof calculateScore !== "function") {
+        alert("Soubor scoring.js se ještě nenačetl!");
+        return;
+    }
+
+    const p1Score = calculateScore(gameState.p1.forest, gameState.p1.cave, gameState.p2.forest);
+    const p2Score = calculateScore(gameState.p2.forest, gameState.p2.cave, gameState.p1.forest);
+
+    let winnerText = "🤝 Je to remíza!";
+    if (p1Score.total > p2Score.total) {
+        winnerText = `🏆 Vítěz: ${gameState.p1.name} (${p1Score.total} vs ${p2Score.total})`;
+    } else if (p2Score.total > p1Score.total) {
+        winnerText = `🏆 Vítěz: ${gameState.p2.name} (${p2Score.total} vs ${p1Score.total})`;
+    }
+
+    const buildCardHtml = (name, score) => {
+        const detailsHtml = score.details.length > 0
+            ? score.details.map(d => `<li>${d.label}: <strong>+${d.points}</strong></li>`).join("")
+            : "<li>Žádné bodované karty.</li>";
+
+        return `
+            <div class="score-card">
+                <h3>
+                    <span>${name}</span>
+                    <span class="score-total">${score.total} b</span>
+                </h3>
+                <div class="score-summary-row"><span>🌳 Stromy</span><strong>${score.trees}</strong></div>
+                <div class="score-summary-row"><span>🦋 Horní karty</span><strong>${score.top}</strong></div>
+                <div class="score-summary-row"><span>🍄 Spodní karty</span><strong>${score.bottom}</strong></div>
+                <div class="score-summary-row"><span>🦊 Zvířata (vlevo/vpravo)</span><strong>${score.leftRight}</strong></div>
+                <div class="score-summary-row"><span>🕳️ Jeskyně</span><strong>${score.cave}</strong></div>
+                <ul class="score-details-list">${detailsHtml}</ul>
+            </div>
+        `;
+    };
+
+    const bodyEl = document.getElementById("scoreResultsBody");
+    bodyEl.innerHTML = `
+        <div class="score-winner">${winnerText}</div>
+        <div class="score-grid">
+            ${buildCardHtml(gameState.p1.name, p1Score)}
+            ${buildCardHtml(gameState.p2.name, p2Score)}
+        </div>
+    `;
+
+    document.getElementById("scoreModal").classList.remove("hidden");
+}
+
+document.getElementById("scoreBtn").addEventListener("click", renderScoreModal);
+
+document.getElementById("closeScoreModalBtn").addEventListener("click", () => {
+    document.getElementById("scoreModal").classList.add("hidden");
+});
+
+// Zavření okna kliknutím mimo něj
+document.getElementById("scoreModal").addEventListener("click", (e) => {
+    if (e.target.id === "scoreModal") {
+        e.currentTarget.classList.add("hidden");
+    }
+});
