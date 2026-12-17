@@ -1507,7 +1507,7 @@ function butterflySetPoints(uniqueCount) {
     if (uniqueCount === 3) return 6;
     if (uniqueCount === 4) return 12;
     if (uniqueCount === 5) return 20;
-    if (uniqueCount === 6) return 30;
+    if (uniqueCount === 6) return 35;
     return 42;
 }
 
