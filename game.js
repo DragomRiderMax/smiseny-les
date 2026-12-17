@@ -105,9 +105,11 @@ function updateUndoButton() {
     undoBtn.disabled = undoHistory.length === 0;
 }
 
-// Náhled jednotlivé karty (ruka / mýtina)
+// Náhled jednotlivé karty (ruka / mýtina) -> zobrazí se nahoře, ať nepřekáží
 function attachPreview(el, filename) {
     el.addEventListener("mouseenter", () => {
+        previewEl.classList.remove("preview-bottom");
+        previewEl.classList.add("preview-top");
         previewTreeContainer.classList.add("hidden");
         previewTreeContainer.innerHTML = "";
         previewImg.src = `karty/${encodeURIComponent(filename)}`;
@@ -119,8 +121,8 @@ function attachPreview(el, filename) {
     });
 }
 
-// Náhled celého ekosystému stromu vlevo (ignoruje šipky pro zasunutí)
-function attachTreeEcosystemPreview(slotEl, treeSlot) {
+// Náhled celého ekosystému stromu na opačné straně obrazovky (ignoruje šipky pro zasunutí)
+function attachTreeEcosystemPreview(slotEl, treeSlot, isMine) {
     const topCount = (treeSlot.top || []).length;
     const bottomCount = (treeSlot.bottom || []).length;
     const leftCount = (treeSlot.left || []).length;
@@ -134,6 +136,15 @@ function attachTreeEcosystemPreview(slotEl, treeSlot) {
             previewTreeContainer.classList.add("hidden");
             previewTreeContainer.innerHTML = "";
             return;
+        }
+
+        // Můj les -> lupa nahoře (přes soupeře); soupeřův les -> lupa dole (přes mě)
+        if (isMine) {
+            previewEl.classList.remove("preview-bottom");
+            previewEl.classList.add("preview-top");
+        } else {
+            previewEl.classList.remove("preview-top");
+            previewEl.classList.add("preview-bottom");
         }
 
         if (totalAttached === 0) {
@@ -153,8 +164,8 @@ function attachTreeEcosystemPreview(slotEl, treeSlot) {
         const rawW = parseFloat(clone.style.width);
         const rawH = parseFloat(clone.style.height);
 
-        // Automatické měřítko, aby se celý ekosystém pohodlně vešel na obrazovku bez oříznutí
-        const maxH = window.innerHeight * 0.85;
+        // Automatické měřítko do 45 % výšky obrazovky, aby lupa nepřekryla druhou půlku stolu
+        const maxH = window.innerHeight * 0.45;
         const maxW = window.innerWidth * 0.55;
         const scale = Math.min(2.20, maxH / rawH, maxW / rawW);
 
@@ -436,7 +447,7 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview) {
     slotEl.appendChild(treeImg);
 
     if (withHoverPreview) {
-        attachTreeEcosystemPreview(slotEl, treeSlot);
+        attachTreeEcosystemPreview(slotEl, treeSlot, isMine);
     }
 
     return slotEl;
