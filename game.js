@@ -87,6 +87,15 @@ const boardEl = document.getElementById("gameBoard");
 const previewEl = document.getElementById("cardPreview");
 const previewImg = document.getElementById("previewImg");
 const previewTreeContainer = document.getElementById("previewTreeContainer");
+const closePreviewBtn = document.getElementById("closePreviewBtn");
+
+const LONG_PRESS_MS = 450;
+const MOVE_CANCEL_PX = 10;
+
+let previewLockedByTouch = false;
+let longPressTimer = null;
+let longPressActive = false;
+let suppressClickUntil = 0;
 
 // Uložení snímku stavu před provedením akce (pro tlačítko Zpět)
 function pushUndoState() {
@@ -105,87 +114,210 @@ function updateUndoButton() {
     undoBtn.disabled = undoHistory.length === 0;
 }
 
+// ==========================================
+// LUPA (MYŠ + DLOUHÉ PODRŽENÍ NA DOTYKU + FAILSAFE)
+// ==========================================
+function cancelLongPress() {
+    if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+    }
+}
+
+function hidePreview() {
+    cancelLongPress();
+    previewLockedByTouch = false;
+    longPressActive = false;
+    previewEl.classList.add("hidden");
+    previewEl.classList.remove("touch-preview");
+    previewTreeContainer.classList.add("hidden");
+    previewTreeContainer.innerHTML = "";
+}
+
+function showSingleCardPreview(filename, positionClass, isTouch) {
+    previewEl.classList.remove("preview-top", "preview-bottom");
+    previewEl.classList.add(positionClass);
+    previewEl.classList.toggle("touch-preview", !!isTouch);
+    previewTreeContainer.classList.add("hidden");
+    previewTreeContainer.innerHTML = "";
+    previewImg.src = `karty/${encodeURIComponent(filename)}`;
+    previewImg.classList.remove("hidden");
+    previewEl.classList.remove("hidden");
+}
+
+function showTreePreview(treeSlot, isMine, isTouch) {
+    const totalAttached =
+        (treeSlot.top || []).length +
+        (treeSlot.bottom || []).length +
+        (treeSlot.left || []).length +
+        (treeSlot.right || []).length;
+
+    // Můj les -> lupa nahoře (přes soupeře); soupeřův les -> lupa dole (přes mě)
+    const positionClass = isMine ? "preview-top" : "preview-bottom";
+
+    if (totalAttached === 0) {
+        showSingleCardPreview(treeSlot.tree, positionClass, isTouch);
+        return;
+    }
+
+    previewEl.classList.remove("preview-top", "preview-bottom");
+    previewEl.classList.add(positionClass);
+    previewEl.classList.toggle("touch-preview", !!isTouch);
+
+    previewImg.classList.add("hidden");
+    previewTreeContainer.innerHTML = "";
+
+    // Vytvoříme čistou kopii celého stromu s kartami okolo (bez ovládacích šipek)
+    const clone = buildTreeSlotElement(treeSlot, false, false);
+    const rawW = parseFloat(clone.style.width);
+    const rawH = parseFloat(clone.style.height);
+
+    // Automatické měřítko do 45 % výšky obrazovky, aby lupa nepřekryla druhou půlku stolu
+    const maxH = window.innerHeight * 0.45;
+    const maxW = window.innerWidth * 0.55;
+    const scale = Math.min(2.20, maxH / rawH, maxW / rawW);
+
+    clone.style.transform = `scale(${scale.toFixed(2)})`;
+    previewTreeContainer.style.width = `${Math.ceil(rawW * scale)}px`;
+    previewTreeContainer.style.height = `${Math.ceil(rawH * scale)}px`;
+
+    previewTreeContainer.appendChild(clone);
+    previewTreeContainer.classList.remove("hidden");
+    previewEl.classList.remove("hidden");
+}
+
+// Dlouhé podržení prstu pro otevření lupy (scroll prstem podržení zruší)
+function bindLongPress(el, onOpen) {
+    let startX = 0;
+    let startY = 0;
+
+    el.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "mouse") return;
+        if (e.target.closest(".attach-controls")) return;
+        if (previewLockedByTouch) return;
+
+        startX = e.clientX;
+        startY = e.clientY;
+        longPressActive = false;
+        cancelLongPress();
+
+        longPressTimer = setTimeout(() => {
+            longPressTimer = null;
+            longPressActive = true;
+            previewLockedByTouch = true;
+            onOpen();
+            if (navigator.vibrate) navigator.vibrate(25);
+        }, LONG_PRESS_MS);
+    });
+
+    el.addEventListener("pointermove", (e) => {
+        if (!longPressTimer || e.pointerType === "mouse") return;
+        if (Math.hypot(e.clientX - startX, e.clientY - startY) > MOVE_CANCEL_PX) {
+            cancelLongPress();
+        }
+    });
+
+    const endTouch = (e) => {
+        if (e.pointerType === "mouse") return;
+        cancelLongPress();
+        if (longPressActive) {
+            longPressActive = false;
+            suppressClickUntil = Date.now() + 350;
+        }
+    };
+
+    el.addEventListener("pointerup", endTouch);
+    el.addEventListener("pointercancel", endTouch);
+    el.addEventListener("contextmenu", (e) => e.preventDefault());
+}
+
 // Náhled jednotlivé karty (ruka / mýtina) -> zobrazí se nahoře, ať nepřekáží
 function attachPreview(el, filename) {
-    el.addEventListener("mouseenter", () => {
-        previewEl.classList.remove("preview-bottom");
-        previewEl.classList.add("preview-top");
-        previewTreeContainer.classList.add("hidden");
-        previewTreeContainer.innerHTML = "";
-        previewImg.src = `karty/${encodeURIComponent(filename)}`;
-        previewImg.classList.remove("hidden");
-        previewEl.classList.remove("hidden");
+    el.addEventListener("pointerenter", (e) => {
+        if (e.pointerType !== "mouse" || previewLockedByTouch) return;
+        showSingleCardPreview(filename, "preview-top", false);
     });
-    el.addEventListener("mouseleave", () => {
-        previewEl.classList.add("hidden");
+    el.addEventListener("pointerleave", (e) => {
+        if (e.pointerType !== "mouse" || previewLockedByTouch) return;
+        hidePreview();
+    });
+
+    bindLongPress(el, () => {
+        showSingleCardPreview(filename, "preview-top", true);
     });
 }
 
 // Náhled celého ekosystému stromu na opačné straně obrazovky (ignoruje šipky pro zasunutí)
 function attachTreeEcosystemPreview(slotEl, treeSlot, isMine) {
-    const topCount = (treeSlot.top || []).length;
-    const bottomCount = (treeSlot.bottom || []).length;
-    const leftCount = (treeSlot.left || []).length;
-    const rightCount = (treeSlot.right || []).length;
-    const totalAttached = topCount + bottomCount + leftCount + rightCount;
-
-    const showPreview = (e) => {
+    slotEl.addEventListener("pointermove", (e) => {
+        if (e.pointerType !== "mouse" || previewLockedByTouch) return;
         // Pokud je myš na žluté šipce pro zasunutí, lupu nespouštíme
         if (e.target.closest(".attach-controls")) {
-            previewEl.classList.add("hidden");
-            previewTreeContainer.classList.add("hidden");
-            previewTreeContainer.innerHTML = "";
+            hidePreview();
             return;
         }
+        showTreePreview(treeSlot, isMine, false);
+    });
 
-        // Můj les -> lupa nahoře (přes soupeře); soupeřův les -> lupa dole (přes mě)
-        if (isMine) {
-            previewEl.classList.remove("preview-bottom");
-            previewEl.classList.add("preview-top");
-        } else {
-            previewEl.classList.remove("preview-top");
-            previewEl.classList.add("preview-bottom");
-        }
+    slotEl.addEventListener("pointerleave", (e) => {
+        if (e.pointerType !== "mouse" || previewLockedByTouch) return;
+        hidePreview();
+    });
 
-        if (totalAttached === 0) {
-            previewTreeContainer.classList.add("hidden");
-            previewTreeContainer.innerHTML = "";
-            previewImg.src = `karty/${encodeURIComponent(treeSlot.tree)}`;
-            previewImg.classList.remove("hidden");
-            previewEl.classList.remove("hidden");
-            return;
-        }
-
-        previewImg.classList.add("hidden");
-        previewTreeContainer.innerHTML = "";
-
-        // Vytvoříme čistou kopii celého stromu s kartami okolo (bez ovládacích šipek)
-        const clone = buildTreeSlotElement(treeSlot, false, false);
-        const rawW = parseFloat(clone.style.width);
-        const rawH = parseFloat(clone.style.height);
-
-        // Automatické měřítko do 45 % výšky obrazovky, aby lupa nepřekryla druhou půlku stolu
-        const maxH = window.innerHeight * 0.45;
-        const maxW = window.innerWidth * 0.55;
-        const scale = Math.min(2.20, maxH / rawH, maxW / rawW);
-
-        clone.style.transform = `scale(${scale.toFixed(2)})`;
-        previewTreeContainer.style.width = `${Math.ceil(rawW * scale)}px`;
-        previewTreeContainer.style.height = `${Math.ceil(rawH * scale)}px`;
-
-        previewTreeContainer.appendChild(clone);
-        previewTreeContainer.classList.remove("hidden");
-        previewEl.classList.remove("hidden");
-    };
-
-    slotEl.addEventListener("mousemove", showPreview);
-
-    slotEl.addEventListener("mouseleave", () => {
-        previewEl.classList.add("hidden");
-        previewTreeContainer.classList.add("hidden");
-        previewTreeContainer.innerHTML = "";
+    bindLongPress(slotEl, () => {
+        showTreePreview(treeSlot, isMine, true);
     });
 }
+
+// Failsafe tlačítko "✕ Zavřít lupu" – zavře lupu v jakémkoliv stavu
+if (closePreviewBtn) {
+    const forceClose = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        hidePreview();
+        suppressClickUntil = Date.now() + 350;
+    };
+    closePreviewBtn.addEventListener("pointerdown", forceClose);
+    closePreviewBtn.addEventListener("click", forceClose);
+}
+
+// Klepnutí přímo na otevřenou dotykovou lupu ji zavře (bez prokliku pod ni)
+previewEl.addEventListener("pointerdown", (e) => {
+    if (!previewLockedByTouch) return;
+    e.preventDefault();
+    e.stopPropagation();
+    hidePreview();
+    suppressClickUntil = Date.now() + 350;
+});
+
+// Klepnutí kdekoliv mimo lupu ji zavře (a zablokuje nechtěný proklik)
+document.addEventListener("pointerdown", (e) => {
+    if (previewEl.classList.contains("hidden")) return;
+    if (e.target.closest("#cardPreview")) return;
+
+    if (previewLockedByTouch) {
+        e.preventDefault();
+        e.stopPropagation();
+        hidePreview();
+        suppressClickUntil = Date.now() + 350;
+    } else if (e.pointerType !== "mouse") {
+        hidePreview();
+    }
+}, true);
+
+// Spolkne nechtěný klik hned po puštění dlouhého podržení nebo zavření lupy
+document.addEventListener("click", (e) => {
+    if (Date.now() < suppressClickUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+        suppressClickUntil = 0;
+    }
+}, true);
+
+// Pojistka pro klávesnici (Escape)
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") hidePreview();
+});
 
 // Založit novou hru (hráč 1)
 document.getElementById("createBtn").addEventListener("click", () => {
@@ -269,6 +401,8 @@ function saveState() {
 // ==========================================
 function renderGame() {
     if (!gameState) return;
+    if (!previewLockedByTouch) hidePreview();
+
     const me = gameState[myRole];
     const oppRole = myRole === "p1" ? "p2" : "p1";
     const opp = gameState[oppRole];
