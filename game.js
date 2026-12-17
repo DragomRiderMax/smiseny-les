@@ -51,8 +51,8 @@ function buildDeck(includeAlps) {
     const p1Hand = cards.splice(0, 6);
     const p2Hand = cards.splice(0, 6);
 
-    // Pravidlo pro 2 hráče: odstranit 30 náhodných karet z balíčku před přimícháním Zimy
-    const removeCount = 30;
+    // Pravidlo pro 2 hráče: odstranit 30 karet (základ) nebo 55 karet (s Alpami) před přimícháním Zimy
+    const removeCount = includeAlps ? 55 : 30;
     if (cards.length > removeCount) {
         cards.splice(0, removeCount);
     }
@@ -119,7 +119,7 @@ function attachPreview(el, filename) {
     });
 }
 
-// Náhled celého ekosystému stromu vlevo (když má strom u sebe alespoň 1 kartu)
+// Náhled celého ekosystému stromu vlevo (ignoruje šipky pro zasunutí)
 function attachTreeEcosystemPreview(slotEl, treeSlot) {
     const topCount = (treeSlot.top || []).length;
     const bottomCount = (treeSlot.bottom || []).length;
@@ -127,13 +127,24 @@ function attachTreeEcosystemPreview(slotEl, treeSlot) {
     const rightCount = (treeSlot.right || []).length;
     const totalAttached = topCount + bottomCount + leftCount + rightCount;
 
-    // Pokud je to jen holý strom bez karet okolo, stačí klasický náhled karty
-    if (totalAttached === 0) {
-        attachPreview(slotEl, treeSlot.tree);
-        return;
-    }
+    const showPreview = (e) => {
+        // Pokud je myš na žluté šipce pro zasunutí, lupu nespouštíme
+        if (e.target.closest(".attach-controls")) {
+            previewEl.classList.add("hidden");
+            previewTreeContainer.classList.add("hidden");
+            previewTreeContainer.innerHTML = "";
+            return;
+        }
 
-    slotEl.addEventListener("mouseenter", () => {
+        if (totalAttached === 0) {
+            previewTreeContainer.classList.add("hidden");
+            previewTreeContainer.innerHTML = "";
+            previewImg.src = `karty/${encodeURIComponent(treeSlot.tree)}`;
+            previewImg.classList.remove("hidden");
+            previewEl.classList.remove("hidden");
+            return;
+        }
+
         previewImg.classList.add("hidden");
         previewTreeContainer.innerHTML = "";
 
@@ -143,7 +154,7 @@ function attachTreeEcosystemPreview(slotEl, treeSlot) {
         const rawH = parseFloat(clone.style.height);
 
         // Automatické měřítko, aby se celý ekosystém pohodlně vešel na obrazovku bez oříznutí
-        const maxH = window.innerHeight * 0.80;
+        const maxH = window.innerHeight * 0.85;
         const maxW = window.innerWidth * 0.55;
         const scale = Math.min(2.20, maxH / rawH, maxW / rawW);
 
@@ -154,7 +165,9 @@ function attachTreeEcosystemPreview(slotEl, treeSlot) {
         previewTreeContainer.appendChild(clone);
         previewTreeContainer.classList.remove("hidden");
         previewEl.classList.remove("hidden");
-    });
+    };
+
+    slotEl.addEventListener("mousemove", showPreview);
 
     slotEl.addEventListener("mouseleave", () => {
         previewEl.classList.add("hidden");
