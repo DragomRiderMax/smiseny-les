@@ -144,8 +144,8 @@ function attachTreeEcosystemPreview(slotEl, treeSlot) {
 
         // Automatické měřítko, aby se celý ekosystém pohodlně vešel na obrazovku bez oříznutí
         const maxH = window.innerHeight * 0.80;
-        const maxW = window.innerWidth * 0.45;
-        const scale = Math.min(1.85, maxH / rawH, maxW / rawW);
+        const maxW = window.innerWidth * 0.55;
+        const scale = Math.min(2.20, maxH / rawH, maxW / rawW);
 
         clone.style.transform = `scale(${scale.toFixed(2)})`;
         previewTreeContainer.style.width = `${Math.ceil(rawW * scale)}px`;
