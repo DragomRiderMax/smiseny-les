@@ -337,12 +337,11 @@ header {
     height: 104px;
 }
 
-/* Lupa vlevo při najetí myší (zvětšeno o ~15 %) */
+/* Lupa - dynamicky na opačné straně obrazovky (nahoře vs. dole) */
 #cardPreview {
     position: fixed;
-    left: 16px;
-    top: 50%;
-    transform: translateY(-50%);
+    left: 50%;
+    transform: translateX(-50%);
     z-index: 90;
     pointer-events: none;
     background: rgba(15, 25, 19, 0.96);
@@ -350,6 +349,14 @@ header {
     border-radius: 10px;
     border: 2px solid #5c7d69;
     box-shadow: 0 12px 32px rgba(0,0,0,0.85);
+}
+#cardPreview.preview-top {
+    top: 46px;
+    bottom: auto;
+}
+#cardPreview.preview-bottom {
+    bottom: 16px;
+    top: auto;
 }
 #cardPreview > img {
     width: 276px;
