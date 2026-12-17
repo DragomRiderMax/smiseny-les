@@ -131,12 +131,15 @@ header {
 }
 .my-actions { display: flex; gap: 6px; }
 
+/* Les se automaticky zalomí do dalších řádků */
 .forest-grid {
     flex: 1;
     display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
     gap: 20px;
     align-items: center;
-    overflow-x: auto;
+    overflow-x: hidden;
     overflow-y: auto;
     padding: 8px 10px;
 }
@@ -224,7 +227,7 @@ header {
     margin-left: 0;
 }
 
-/* Tlačítka pro zasunutí karty ke stromu */
+/* Tlačítka pro zasunutí karty ke stromu - pevný střed bez uskakování */
 .attach-controls {
     position: absolute;
     width: 68px;
@@ -245,12 +248,16 @@ header {
     font-weight: bold;
     cursor: pointer;
     box-shadow: 0 2px 5px rgba(0,0,0,0.6);
+    transition: background 0.12s, transform 0.12s;
 }
-.attach-controls button:hover { transform: scale(1.15); background: #fff; }
 .btn-top { top: -10px; left: 50%; transform: translateX(-50%); }
+.btn-top:hover { transform: translateX(-50%) scale(1.15); background: #fff; }
 .btn-bottom { bottom: -10px; left: 50%; transform: translateX(-50%); }
+.btn-bottom:hover { transform: translateX(-50%) scale(1.15); background: #fff; }
 .btn-left { left: -10px; top: 50%; transform: translateY(-50%); }
+.btn-left:hover { transform: translateY(-50%) scale(1.15); background: #fff; }
 .btn-right { right: -10px; top: 50%; transform: translateY(-50%); }
+.btn-right:hover { transform: translateY(-50%) scale(1.15); background: #fff; }
 
 /* Střed stolu */
 .center-table {
@@ -311,22 +318,26 @@ header {
     padding: 2px 0;
 }
 
-/* Ruka hráče */
+/* Ruka hráče - vyšší, aby nebyl potřeba svislý scrollbar */
 .hand-zone {
     background: #26382d;
     padding: 6px 12px;
     border-radius: 8px;
-    height: 132px;
+    height: 156px;
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
+}
+.hand-row {
+    overflow-y: hidden;
+    padding-top: 8px;
 }
 .hand-row .card-img {
     width: 72px;
     height: 104px;
 }
 
-/* Lupa vlevo při najetí myší */
+/* Lupa vlevo při najetí myší (zvětšeno o ~15 %) */
 #cardPreview {
     position: fixed;
     left: 16px;
@@ -341,7 +352,7 @@ header {
     box-shadow: 0 12px 32px rgba(0,0,0,0.85);
 }
 #cardPreview > img {
-    width: 240px;
+    width: 276px;
     height: auto;
     border-radius: 8px;
     display: block;
