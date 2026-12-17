@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Smíšený les – Online stůl</title>
     <link rel="icon" type="image/x-icon" href="favicon.ico?v=2">
-    <link rel="stylesheet" href="style.css?v=8">
+    <link rel="stylesheet" href="style.css?v=9">
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
@@ -51,6 +51,7 @@
             <div class="controls">
                 <button id="undoBtn" class="btn small" disabled title="Vrátit poslední akci (max 3 kroky)">↩ Zpět (0/3)</button>
                 <button id="clearClearingBtn" class="btn small danger">Vymazat mýtinu (10+)</button>
+                <button id="scoreBtn" class="btn small primary">📊 Spočítat body</button>
                 <button id="newGameBtn" class="btn small">Nové rozdání</button>
             </div>
         </header>
@@ -110,6 +111,18 @@
         <div id="previewTreeContainer" class="hidden"></div>
     </div>
 
-    <script src="game.js?v=8"></script>
+    <!-- Okno s výsledky bodování -->
+    <div id="scoreModal" class="score-modal hidden">
+        <div class="score-modal-content">
+            <div class="score-modal-header">
+                <h2>📊 Výsledky hry</h2>
+                <button id="closeScoreModalBtn" class="btn small" type="button">✕</button>
+            </div>
+            <div id="scoreResultsBody"></div>
+        </div>
+    </div>
+
+    <script src="scoring.js?v=1"></script>
+    <script src="game.js?v=14"></script>
 </body>
 </html>
