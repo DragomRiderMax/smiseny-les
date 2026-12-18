@@ -314,9 +314,42 @@ document.addEventListener("click", (e) => {
     }
 }, true);
 
-// Pojistka pro klávesnici (Escape)
+// Klávesnice: Escape zavře lupu, 1 (+) zasadí strom, 2 (ě) hodí na mýtinu, 3 (š) dá do jeskyně
 document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") hidePreview();
+    if (e.key === "Escape") {
+        hidePreview();
+        return;
+    }
+
+    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+
+    const target = e.target;
+    const tag = target?.tagName?.toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable) return;
+
+    if (boardEl.classList.contains("hidden")) return;
+    const scoreModal = document.getElementById("scoreModal");
+    if (scoreModal && !scoreModal.classList.contains("hidden")) return;
+
+    if (!gameState || selectedHandIndex === null) return;
+
+    const key = e.key ? e.key.toLowerCase() : "";
+    let btnId = null;
+
+    if (e.code === "Digit1" || e.code === "Numpad1" || key === "1" || key === "+") {
+        btnId = "playTreeBtn";
+    } else if (e.code === "Digit2" || e.code === "Numpad2" || key === "2" || key === "ě") {
+        btnId = "discardToClearingBtn";
+    } else if (e.code === "Digit3" || e.code === "Numpad3" || key === "3" || key === "š") {
+        btnId = "addToCaveBtn";
+    }
+
+    if (!btnId) return;
+    const btn = document.getElementById(btnId);
+    if (btn && !btn.disabled) {
+        e.preventDefault();
+        btn.click();
+    }
 });
 
 // Založit novou hru (hráč 1)
