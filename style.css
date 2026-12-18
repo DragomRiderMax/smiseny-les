@@ -108,6 +108,11 @@ header {
     background: #c53030;
     animation: pulse 1.2s infinite;
 }
+.clearing-full {
+    color: #ff6b6b;
+    font-weight: 700;
+    animation: pulse 1.2s infinite;
+}
 
 /* Zóny lesa */
 .forest-zone {
