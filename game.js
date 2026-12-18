@@ -49,6 +49,14 @@ function isEdgeTreeCard(filename) {
     return !!match && Number(match[1]) >= 1 && Number(match[1]) <= 12;
 }
 
+function shuffleArray(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+}
+
 function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = false) {
     let cards = [];
 
@@ -94,10 +102,7 @@ function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = fals
     }
 
     // Zamíchání hlavního balíčku (Fisher-Yates)
-    for (let i = cards.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [cards[i], cards[j]] = [cards[j], cards[i]];
-    }
+    shuffleArray(cards);
 
     // Rozdání 6 karet každému hráči
     const p1Hand = cards.splice(0, 6);
@@ -113,8 +118,9 @@ function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = fals
     } else if (includeWoodlandEdge) {
         removeCount = 45;
     }
+    let removedCards = [];
     if (cards.length > removeCount) {
-        cards.splice(0, removeCount);
+        removedCards = cards.splice(0, removeCount);
     }
 
     // Spodní třetina balíčku:
@@ -122,15 +128,190 @@ function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = fals
     const thirdSize = Math.floor(cards.length / 3);
     const bottomThird = cards.splice(0, thirdSize);
     bottomThird.push("zima x3.png", "zima x3.png");
-    for (let i = bottomThird.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [bottomThird[i], bottomThird[j]] = [bottomThird[j], bottomThird[i]];
-    }
+    shuffleArray(bottomThird);
 
     // 2. Třetí kartu Zima dáme přesně na vršek spodní třetiny (za bottomThird)
     cards = [...bottomThird, "zima x3.png", ...cards];
 
-    return { deck: cards, p1Hand, p2Hand };
+    return { deck: cards, p1Hand, p2Hand, removedCards };
+}
+
+// ==========================================
+// 2B. SPECIÁLNÍ EFEKTY (OH TANNENBAUM, PANDA, LOOKOUT)
+// ==========================================
+function anyPlayerHasTree(file) {
+    if (!gameState) return false;
+    const lower = file.toLowerCase();
+    const inP1 = (gameState.p1?.forest || []).some(s => (s.tree || "").toLowerCase() === lower);
+    const inP2 = (gameState.p2?.forest || []).some(s => (s.tree || "").toLowerCase() === lower);
+    return inP1 || inP2;
+}
+
+// Vytáhne z balíčku další nezimní kartu; řeší 3. zimu vč. Oh Tannenbaum (p15.png)
+// Vrací { card: string|null, gameOver: boolean }
+function drawNonWinterCard(contextLabel = "Dobírání") {
+    while (gameState.deck.length > 0) {
+        const card = gameState.deck.pop();
+        if (card === "zima x3.png") {
+            gameState.winterCount += 1;
+            if (gameState.winterCount >= 3) {
+                if (anyPlayerHasTree("p15.png") && !gameState.tannenbaumReshuffled) {
+                    gameState.tannenbaumReshuffled = true;
+                    gameState.winterCount = 2;
+                    gameState.deck.push("zima x3.png");
+                    shuffleArray(gameState.deck);
+                    alert("🎄 Oh Tannenbaum! 3. karta ZIMA se poprvé zamíchala zpět do balíčku. Hra pokračuje!");
+                    continue;
+                }
+                return { card: null, gameOver: true };
+            } else {
+                alert(`❄️ ${contextLabel}: vyšla karta ZIMA (${gameState.winterCount}/3)!`);
+            }
+        } else {
+            return { card, gameOver: false };
+        }
+    }
+    return { card: null, gameOver: false };
+}
+
+// Panda červená (p5.png, pravý slot) – vždy přidá 10 odložených karet na vršek balíčku
+function triggerRedPandaEffect() {
+    if (!gameState.removedCards || gameState.removedCards.length < 10) {
+        alert(`🐼 Panda červená: potřebuje 10 odložených karet (zbývá jen ${gameState.removedCards?.length || 0}).`);
+        return;
+    }
+    const batch = gameState.removedCards.splice(0, 10);
+    // drawDeck() bere přes pop(), takže vršek balíčku je konec pole deck
+    gameState.deck.push(...batch);
+    alert("🐼 Panda červená přidala 10 odložených karet na vršek dobíracího balíčku.");
+}
+
+// Kontrola, zda karta (jakákoliv její strana) obsahuje kopytníka
+function cardHasHoofed(file) {
+    if (typeof CARD_DB === "undefined" || typeof HOOFED_NAMES === "undefined") return false;
+    const info = CARD_DB[file];
+    if (!info) return false;
+    const names = [];
+    if (info.split === "full" && info.name) names.push(info.name);
+    if (info.top?.name) names.push(info.top.name);
+    if (info.bottom?.name) names.push(info.bottom.name);
+    if (info.left?.name) names.push(info.left.name);
+    if (info.right?.name) names.push(info.right.name);
+    return names.some(n => HOOFED_NAMES.includes(n));
+}
+
+// Modál pro výběr kopytníka u Lookoutu (bez nutnosti upravovat HTML)
+function showLookoutModal(peeked, eligible, onFinish) {
+    const existing = document.getElementById("lookoutModal");
+    if (existing) existing.remove();
+
+    const modal = document.createElement("div");
+    modal.id = "lookoutModal";
+    modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;";
+
+    const box = document.createElement("div");
+    box.style.cssText = "background:#1e2920;color:#fff;border:2px solid #7fa36e;border-radius:12px;padding:20px;max-width:680px;width:100%;text-align:center;";
+
+    const title = document.createElement("h3");
+    title.textContent = "🗼 Lookout – vyber 1 kopytníka do ruky (zbytek jde na mýtinu)";
+    title.style.marginTop = "0";
+    box.appendChild(title);
+
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:16px 0;";
+
+    peeked.forEach(file => {
+        const isEligible = eligible.includes(file);
+        const wrap = document.createElement("div");
+        wrap.style.cssText = `display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px;border-radius:8px;border:2px solid ${isEligible ? "#facc15" : "transparent"};opacity:${isEligible ? "1" : "0.45"};`;
+
+        const img = document.createElement("img");
+        img.src = `karty/${encodeURIComponent(file)}`;
+        img.style.cssText = "width:96px;height:140px;object-fit:cover;border-radius:6px;cursor:" + (isEligible ? "pointer" : "default") + ";";
+        wrap.appendChild(img);
+
+        if (isEligible) {
+            const btn = document.createElement("button");
+            btn.textContent = "Vzít do ruky";
+            btn.style.cssText = "padding:4px 10px;border:none;border-radius:6px;background:#facc15;color:#111;font-weight:bold;cursor:pointer;";
+            const pick = () => {
+                modal.remove();
+                onFinish(file);
+            };
+            btn.addEventListener("click", pick);
+            img.addEventListener("click", pick);
+            wrap.appendChild(btn);
+        } else {
+            const lbl = document.createElement("span");
+            lbl.textContent = "Není kopytník";
+            lbl.style.fontSize = "12px";
+            wrap.appendChild(lbl);
+        }
+
+        row.appendChild(wrap);
+    });
+
+    box.appendChild(row);
+
+    const skipBtn = document.createElement("button");
+    skipBtn.textContent = "Nevybrat nic (vše na mýtinu)";
+    skipBtn.style.cssText = "padding:8px 16px;border:1px solid #aaa;border-radius:6px;background:transparent;color:#fff;cursor:pointer;";
+    skipBtn.addEventListener("click", () => {
+        modal.remove();
+        onFinish(null);
+    });
+    box.appendChild(skipBtn);
+
+    modal.appendChild(box);
+    document.body.appendChild(modal);
+}
+
+// Lookout (p30.png) – otočí až 5 vrchních karet balíčku
+function triggerLookoutEffect(me) {
+    const peeked = [];
+    for (let i = 0; i < 5; i++) {
+        const res = drawNonWinterCard("Lookout");
+        if (res.card) peeked.push(res.card);
+        if (res.gameOver) {
+            gameState.clearing.push(...peeked);
+            selectedHandIndex = null;
+            saveState();
+            alert("❄️ Při efektu Lookout vyšla 3. karta ZIMA! Hra okamžitě končí, spočítejte body!");
+            return;
+        }
+        if (!res.card) break;
+    }
+
+    if (peeked.length === 0) {
+        alert("🗼 Lookout: dobírací balíček je prázdný.");
+        selectedHandIndex = null;
+        saveState();
+        return;
+    }
+
+    const eligible = peeked.filter(cardHasHoofed);
+    if (eligible.length === 0) {
+        gameState.clearing.push(...peeked);
+        selectedHandIndex = null;
+        saveState();
+        alert(`🗼 Lookout: mezi ${peeked.length} kartami nebyl žádný kopytník – všechny šly na mýtinu.`);
+        return;
+    }
+
+    showLookoutModal(peeked, eligible, (chosen) => {
+        if (chosen && me.hand.length < 10) {
+            me.hand.push(chosen);
+            const rest = peeked.filter((f, idx) => idx !== peeked.indexOf(chosen));
+            gameState.clearing.push(...rest);
+        } else {
+            if (chosen && me.hand.length >= 10) {
+                alert("Máš plnou ruku (max 10 karet) – všechny karty jdou na mýtinu.");
+            }
+            gameState.clearing.push(...peeked);
+        }
+        selectedHandIndex = null;
+        saveState();
+    });
 }
 
 // ==========================================
@@ -157,7 +338,6 @@ let longPressTimer = null;
 let longPressActive = false;
 let suppressClickUntil = 0;
 
-// Uložení snímku stavu před provedením akce (pro tlačítko Zpět)
 function pushUndoState() {
     if (!gameState) return;
     undoHistory.push(JSON.parse(JSON.stringify(gameState)));
@@ -212,7 +392,6 @@ function showTreePreview(treeSlot, isMine, isTouch) {
     const rightCount = (treeSlot.right || []).length;
     const totalAttached = topCount + bottomCount + leftCount + rightCount;
 
-    // Můj les -> lupa nahoře (přes soupeře); soupeřův les -> lupa dole (přes mě)
     const positionClass = isMine ? "preview-top" : "preview-bottom";
 
     if (totalAttached === 0) {
@@ -232,13 +411,10 @@ function showTreePreview(treeSlot, isMine, isTouch) {
     const rawW = 68 + (leftCount + rightCount) * 34;
     const rawH = 98 + (topCount + bottomCount) * 48;
 
-    // Max výška ekosystému = stejná výška jako jedna zvětšená karta (~410 px při šířce 276 px),
-    // na menším okně se ještě zmenší, ať nepřeteče mimo obrazovku.
     const maxH = Math.min(410, Math.max(180, window.innerHeight - 140));
     const maxW = Math.max(200, window.innerWidth - 64);
     const scale = Math.min(4.06, maxH / rawH, maxW / rawW);
 
-    // Nativní zvětšení rozměrů karet bez transform: scale(), aby text zůstal ostrý
     const clone = buildTreeSlotElement(treeSlot, false, false, scale);
 
     previewTreeContainer.appendChild(clone);
@@ -246,7 +422,6 @@ function showTreePreview(treeSlot, isMine, isTouch) {
     previewEl.classList.remove("hidden");
 }
 
-// Dlouhé podržení prstu pro otevření lupy (scroll prstem podržení zruší)
 function bindLongPress(el, onOpen) {
     let startX = 0;
     let startY = 0;
@@ -291,7 +466,6 @@ function bindLongPress(el, onOpen) {
     el.addEventListener("contextmenu", (e) => e.preventDefault());
 }
 
-// Náhled jednotlivé karty (ruka / mýtina) -> zobrazí se nahoře, ať nepřekáží
 function attachPreview(el, filename) {
     el.addEventListener("pointerenter", (e) => {
         if (e.pointerType !== "mouse" || previewLockedByTouch) return;
@@ -307,11 +481,9 @@ function attachPreview(el, filename) {
     });
 }
 
-// Náhled celého ekosystému stromu na opačné straně obrazovky (ignoruje šipky pro zasunutí)
 function attachTreeEcosystemPreview(slotEl, treeSlot, isMine) {
     slotEl.addEventListener("pointermove", (e) => {
         if (e.pointerType !== "mouse" || previewLockedByTouch) return;
-        // Pokud je myš na žluté šipce pro zasunutí, lupu nespouštíme
         if (e.target.closest(".attach-controls")) {
             hidePreview();
             return;
@@ -329,7 +501,6 @@ function attachTreeEcosystemPreview(slotEl, treeSlot, isMine) {
     });
 }
 
-// Failsafe tlačítko "✕ Zavřít lupu" – zavře lupu v jakémkoliv stavu
 if (closePreviewBtn) {
     const forceClose = (e) => {
         e.preventDefault();
@@ -341,7 +512,6 @@ if (closePreviewBtn) {
     closePreviewBtn.addEventListener("click", forceClose);
 }
 
-// Klepnutí přímo na otevřenou dotykovou lupu ji zavře (bez prokliku pod ni)
 previewEl.addEventListener("pointerdown", (e) => {
     if (!previewLockedByTouch) return;
     e.preventDefault();
@@ -350,7 +520,6 @@ previewEl.addEventListener("pointerdown", (e) => {
     suppressClickUntil = Date.now() + 350;
 });
 
-// Klepnutí kdekoliv mimo lupu ji zavře (a zablokuje nechtěný proklik)
 document.addEventListener("pointerdown", (e) => {
     if (previewEl.classList.contains("hidden")) return;
     if (e.target.closest("#cardPreview")) return;
@@ -365,7 +534,6 @@ document.addEventListener("pointerdown", (e) => {
     }
 }, true);
 
-// Spolkne nechtěný klik hned po puštění dlouhého podržení nebo zavření lupy
 document.addEventListener("click", (e) => {
     if (Date.now() < suppressClickUntil) {
         e.preventDefault();
@@ -374,7 +542,6 @@ document.addEventListener("click", (e) => {
     }
 }, true);
 
-// Klávesnice: Escape zavře lupu, 1 (+) zasadí strom, 2 (ě) hodí na mýtinu, 3 (š) dá do jeskyně
 document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
         hidePreview();
@@ -431,7 +598,9 @@ document.getElementById("createBtn").addEventListener("click", () => {
         includeWoodlandEdge: includeWoodlandEdge,
         includePromo: includePromo,
         winterCount: 0,
+        tannenbaumReshuffled: false,
         deck: initial.deck,
+        removedCards: initial.removedCards,
         clearing: [],
         p1: { name: name, hand: initial.p1Hand, forest: [], cave: 0 },
         p2: { name: "Soupeř", hand: initial.p2Hand, forest: [], cave: 0 }
@@ -472,7 +641,9 @@ function startListening() {
             includeWoodlandEdge: data.includeWoodlandEdge || false,
             includePromo: data.includePromo || false,
             winterCount: data.winterCount || 0,
+            tannenbaumReshuffled: data.tannenbaumReshuffled || false,
             deck: data.deck || [],
+            removedCards: data.removedCards || [],
             clearing: data.clearing || [],
             p1: {
                 name: data.p1?.name || "Hráč 1",
@@ -506,7 +677,6 @@ function renderGame() {
     const oppRole = myRole === "p1" ? "p2" : "p1";
     const opp = gameState[oppRole];
 
-    // Ukazatel Zimy
     const winterEl = document.getElementById("winterAlert");
     if (gameState.winterCount > 0) {
         winterEl.classList.remove("hidden");
@@ -521,17 +691,14 @@ function renderGame() {
         winterEl.classList.add("hidden");
     }
 
-    // Jména hráčů a počítadla karet v ruce / jeskyni
     document.getElementById("myNameDisplay").textContent = `Tvůj les (${me.name})`;
     document.getElementById("opponentName").textContent = opp.name;
     document.getElementById("opponentHandCount").textContent = opp.hand.length;
     const oppCaveEl = document.getElementById("opponentCaveCount");
     if (oppCaveEl) oppCaveEl.textContent = opp.cave || 0;
 
-    // Dobírací balíček
     document.getElementById("deckCount").textContent = gameState.deck.length;
 
-    // Mýtina
     const clearingEl = document.getElementById("clearingCards");
     clearingEl.innerHTML = "";
     const clearingLen = gameState.clearing.length;
@@ -559,7 +726,6 @@ function renderGame() {
         clearingEl.appendChild(img);
     });
 
-    // Ruka hráče
     const handEl = document.getElementById("myHand");
     handEl.innerHTML = "";
     document.getElementById("myHandCount").textContent = me.hand.length;
@@ -575,7 +741,6 @@ function renderGame() {
         handEl.appendChild(img);
     });
 
-    // Tlačítka pro vybranou kartu a moje jeskyně
     const hasSel = selectedHandIndex !== null && me.hand[selectedHandIndex] !== undefined;
     document.getElementById("playTreeBtn").disabled = !hasSel;
     document.getElementById("discardToClearingBtn").disabled = !hasSel;
@@ -583,12 +748,10 @@ function renderGame() {
     const myCaveEl = document.getElementById("myCaveCount");
     if (myCaveEl) myCaveEl.textContent = me.cave || 0;
 
-    // Vykreslení obou lesů
     renderForest(document.getElementById("myForest"), me.forest, true);
     renderForest(document.getElementById("opponentForest"), opp.forest, false);
 }
 
-// Sestavení jednoho ekosystému stromu s přesným zarovnáním vůči středovému stromu (polovina karty viditelná)
 function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1) {
     const slotEl = document.createElement("div");
     slotEl.className = "tree-slot";
@@ -599,7 +762,6 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1)
     const rightCards = treeSlot.right || [];
 
     const isScaled = unitScale !== 1;
-    // Každá přiložená karta vyčuhuje přesně o polovinu své šířky (34px) / výšky (48px) – při unitScale > 1 nativně zvětšené
     const baseW = Math.round(68 * unitScale);
     const baseH = Math.round(98 * unitScale);
     const stripX = Math.round(34 * unitScale);
@@ -623,7 +785,6 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1)
     slotEl.style.width = `${baseW + padLeft + padRight}px`;
     slotEl.style.height = `${baseH + padTop + padBottom}px`;
 
-    // 4 strany kolem stromu napozicované přesně ke hranám středového stromu
     const sides = [
         { key: "top", list: topCards },
         { key: "bottom", list: bottomCards },
@@ -667,7 +828,6 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1)
         slotEl.appendChild(sideDiv);
     });
 
-    // Středový strom na přesných souřadnicích [padLeft, padTop]
     const treeImg = document.createElement("img");
     treeImg.src = `karty/${encodeURIComponent(treeSlot.tree)}`;
     treeImg.className = "card-img tree-center";
@@ -675,7 +835,6 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1)
     treeImg.style.top = `${padTop}px`;
     applyCardStyle(treeImg);
 
-    // Pokud je to můj les a mám vybranou kartu v ruce, zobrazím tlačítka pro zasunutí přímo na stromě
     if (isMine && selectedHandIndex !== null) {
         const controls = document.createElement("div");
         controls.className = "attach-controls";
@@ -696,6 +855,12 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1)
                 const card = me.hand.splice(selectedHandIndex, 1)[0];
                 if (!treeSlot[side]) treeSlot[side] = [];
                 treeSlot[side].push(card);
+
+                // Panda červená (p5.png) – musí být zahraná do pravého slotu
+                if (card.toLowerCase() === "p5.png" && side === "right") {
+                    triggerRedPandaEffect();
+                }
+
                 selectedHandIndex = null;
                 saveState();
             });
@@ -724,7 +889,6 @@ function renderForest(container, forestArray, isMine) {
 // 5. AKČNÍ TLAČÍTKA
 // ==========================================
 
-// Tlačítko Zpět (vrátí až 3 poslední kroky)
 document.getElementById("undoBtn").addEventListener("click", () => {
     if (undoHistory.length === 0) return;
     gameState = undoHistory.pop();
@@ -733,7 +897,6 @@ document.getElementById("undoBtn").addEventListener("click", () => {
     saveState();
 });
 
-// Dobrat z balíčku (včetně automatického vyhodnocení karet Zima)
 document.getElementById("drawDeck").addEventListener("click", () => {
     if (!gameState || gameState.deck.length === 0) return alert("Balíček je prázdný!");
     if (gameState.winterCount >= 3) return alert("Už přišla třetí Zima, hra skončila!");
@@ -742,68 +905,56 @@ document.getElementById("drawDeck").addEventListener("click", () => {
 
     pushUndoState();
 
-    while (gameState.deck.length > 0) {
-        const card = gameState.deck.pop();
-        if (card === "zima x3.png") {
-            gameState.winterCount += 1;
-            if (gameState.winterCount >= 3) {
-                selectedHandIndex = null;
-                saveState();
-                alert("❄️ Vyšla 3. karta ZIMA! Hra okamžitě končí, spočítejte body!");
-                return;
-            } else {
-                alert(`❄️ Vyšla karta ZIMA (${gameState.winterCount}/3)! Dobíráš další kartu.`);
-            }
-        } else {
-            me.hand.push(card);
-            break;
-        }
+    const res = drawNonWinterCard("Dobírání");
+    if (res.gameOver) {
+        selectedHandIndex = null;
+        saveState();
+        alert("❄️ Vyšla 3. karta ZIMA! Hra okamžitě končí, spočítejte body!");
+        return;
+    }
+    if (res.card) {
+        me.hand.push(res.card);
     }
 
     selectedHandIndex = null;
     saveState();
 });
 
-// Zasadit vybranou kartu jako nový strom (nebo sazenici otočenou rubem nahoru)
 document.getElementById("playTreeBtn").addEventListener("click", () => {
     if (selectedHandIndex === null) return;
     pushUndoState();
     const me = gameState[myRole];
     const card = me.hand.splice(selectedHandIndex, 1)[0];
-    // Dělené karty (c*, a*, b13–b36, p* kromě celých) jsou při zasazení jako sazenice otočené rubem nahoru
     const isSplitCard = isSplitTreeCard(card);
     const treeFile = isSplitCard ? "back.png" : card;
     me.forest.push({ tree: treeFile, top: [], bottom: [], left: [], right: [] });
 
-    // Za zahrání skutečného stromu (kromě b1–b12 z Pomezí) otočíme vrchní kartu z balíčku na mýtinu
     const lowerCard = card.toLowerCase();
     const shouldFlipToClearing = !isSplitCard && (PROMO_FLIP_TREES.has(lowerCard) || !isEdgeTreeCard(lowerCard));
 
     if (shouldFlipToClearing && gameState.winterCount < 3) {
-        while (gameState.deck.length > 0) {
-            const flipped = gameState.deck.pop();
-            if (flipped === "zima x3.png") {
-                gameState.winterCount += 1;
-                if (gameState.winterCount >= 3) {
-                    selectedHandIndex = null;
-                    saveState();
-                    alert("❄️ Při otáčení karty na mýtinu vyšla 3. karta ZIMA! Hra okamžitě končí, spočítejte body!");
-                    return;
-                } else {
-                    alert(`❄️ Při otáčení karty na mýtinu vyšla karta ZIMA (${gameState.winterCount}/3)! Otáčí se další karta.`);
-                }
-            } else {
-                gameState.clearing.push(flipped);
-                break;
-            }
+        const res = drawNonWinterCard("Otáčení na mýtinu");
+        if (res.gameOver) {
+            selectedHandIndex = null;
+            saveState();
+            alert("❄️ Při otáčení karty na mýtinu vyšla 3. karta ZIMA! Hra okamžitě končí, spočítejte body!");
+            return;
         }
+        if (res.card) {
+            gameState.clearing.push(res.card);
+        }
+    }
+
+    // Lookout (p30.png) – podívá se na 5 vrchních karet balíčku
+    if (lowerCard === "p30.png" && gameState.winterCount < 3) {
+        triggerLookoutEffect(me);
+        return;
     }
 
     selectedHandIndex = null;
     saveState();
 });
 
-// Odložit kartu na mýtinu
 document.getElementById("discardToClearingBtn").addEventListener("click", () => {
     if (selectedHandIndex === null) return;
     pushUndoState();
@@ -814,7 +965,6 @@ document.getElementById("discardToClearingBtn").addEventListener("click", () => 
     saveState();
 });
 
-// Dát kartu do jeskyně
 document.getElementById("addToCaveBtn").addEventListener("click", () => {
     if (selectedHandIndex === null) return;
     pushUndoState();
@@ -825,7 +975,6 @@ document.getElementById("addToCaveBtn").addEventListener("click", () => {
     saveState();
 });
 
-// Vymazat mýtinu (při 10+ kartách)
 document.getElementById("clearClearingBtn").addEventListener("click", () => {
     if (!gameState) return;
     pushUndoState();
@@ -833,7 +982,6 @@ document.getElementById("clearClearingBtn").addEventListener("click", () => {
     saveState();
 });
 
-// Nové rozdání
 document.getElementById("newGameBtn").addEventListener("click", () => {
     if (!gameState) return;
     if (!confirm("Opravdu zamíchat všechny karty a rozdat znovu?")) return;
@@ -845,7 +993,9 @@ document.getElementById("newGameBtn").addEventListener("click", () => {
         gameState.includePromo
     );
     gameState.winterCount = 0;
+    gameState.tannenbaumReshuffled = false;
     gameState.deck = initial.deck;
+    gameState.removedCards = initial.removedCards;
     gameState.clearing = [];
     gameState.p1.hand = initial.p1Hand;
     gameState.p1.forest = [];
@@ -915,7 +1065,6 @@ document.getElementById("closeScoreModalBtn").addEventListener("click", () => {
     document.getElementById("scoreModal").classList.add("hidden");
 });
 
-// Zavření okna kliknutím mimo něj
 document.getElementById("scoreModal").addEventListener("click", (e) => {
     if (e.target.id === "scoreModal") {
         e.currentTarget.classList.add("hidden");
