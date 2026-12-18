@@ -961,13 +961,13 @@ function calculateScore(myForest, myCave, oppForest) {
     const zenetka = countByName(scorableAnimalsLR, "Ženetka");
     if (zenetka > 0) addDetail("leftRight", `Ženetka (×${zenetka}, 5 b/ks)`, zenetka * 5);
 
-    // ÚPRAVA: 2 b × (sazenice + světle modré + tmavě zelené + zelené karty)
+    // ÚPRAVA: 2 b × (sazenice + světle modré + zelené karty)
     const wapiti = countByName(scorableAnimalsLR, "Wapiti");
     if (wapiti > 0) {
-        const pts = wapiti * 2 * (seedlingCount + lightBlueCount + darkGreenCount + greenCount);
+        const pts = wapiti * 2 * (seedlingCount + lightBlueCount + greenCount);
         addDetail(
             "leftRight",
-            `Wapiti (×${wapiti}, 2 b za sazenici [${seedlingCount}] + světle modrou [${lightBlueCount}] + tmavě zelenou [${darkGreenCount}] + zelenou [${greenCount}])`,
+            `Wapiti (×${wapiti}, 2 b za sazenici [${seedlingCount}] + světle modrou [${lightBlueCount}] + zelenou [${greenCount}])`,
             pts
         );
     }
