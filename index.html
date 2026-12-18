@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Smíšený les – Online stůl</title>
     <link rel="icon" type="image/x-icon" href="favicon.ico?v=2">
-    <link rel="stylesheet" href="style.css?v=10">
+    <link rel="stylesheet" href="style.css?v=11">
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
@@ -77,7 +77,7 @@
 
             <div class="clearing-area">
                 <div class="zone-header">
-                    <span>Mýtina (<span id="clearingCount">0</span>/10)</span>
+                    <span id="clearingHeader">Mýtina (<span id="clearingCount">0</span>/10 karet)<span id="clearingFullNote" class="hidden"> – PLNO!</span></span>
                     <button id="discardToClearingBtn" class="btn tiny" disabled>Odhodit vybranou na mýtinu</button>
                 </div>
                 <div id="clearingCards" class="cards-row"></div>
@@ -124,6 +124,6 @@
     </div>
 
     <script src="scoring.js?v=2"></script>
-    <script src="game.js?v=15"></script>
+    <script src="game.js?v=16"></script>
 </body>
 </html>
