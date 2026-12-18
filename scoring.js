@@ -1031,9 +1031,12 @@ function calculateScore(myForest, myCave, oppForest) {
     const komar = countByName(scorableAnimalsLR, "Komár");
     if (komar > 0) addDetail("leftRight", `Komár (×${komar}, 1 b za netopýra = ${totalBats})`, komar * totalBats);
 
-    const scorableBats = batCards.filter(c => !isCardMutedByMistletoe(c)).length;
+   const scorableBats = batCards.filter(c => !isCardMutedByMistletoe(c)).length;
     if (uniqueBats >= 3 && scorableBats > 0) {
-        addDetail("leftRight", `Netopýři (${scorableBats} ks vč. Draculy, ${uniqueBats} druhů = 5 b/ks)`, scorableBats * 5);
+        const scorableDraculaCount = batCards.filter(c => c.name === "Dracula" && !isCardMutedByMistletoe(c)).length;
+        const pts = scorableBats * 5 - scorableDraculaCount * 5;
+        const draculaNote = scorableDraculaCount > 0 ? ` - ${scorableDraculaCount * 5} b za Draculu` : "";
+        addDetail("leftRight", `Netopýři (${scorableBats} ks vč. Draculy, ${uniqueBats} druhů = 5 b/ks${draculaNote})`, pts);
     }
 
     const plchWithBat = scorableAnimalsLR.filter(c =>
