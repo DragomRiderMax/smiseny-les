@@ -837,11 +837,13 @@ function calculateScore(myForest, myCave, oppForest) {
     const rohac = countByName(scorableBottomCards, "Roháč");
     if (rohac > 0) addDetail("bottom", `Roháč (×${rohac}, 1 b za kartu s tlapkou = ${pawCount})`, rohac * pawCount);
 
+    const totalFireflies = me.bottomCards.filter(c => c.name === "Světluška" || c.name === "Světluška Sayova").length;
     const scorableFireflies = scorableBottomCards.filter(c => c.name === "Světluška" || c.name === "Světluška Sayova").length;
     if (scorableFireflies > 0) {
         const ptsMap = { 1: 0, 2: 10, 3: 15, 4: 20 };
-        const pts = ptsMap[Math.min(4, scorableFireflies)] || 0;
-        addDetail("bottom", `Světluška + Světluška Sayova (×${scorableFireflies})`, pts);
+        const pts = ptsMap[Math.min(4, totalFireflies)] || 0;
+        const note = totalFireflies !== scorableFireflies ? ` (vč. zrušených Jmelím = ${totalFireflies})` : "";
+        addDetail("bottom", `Světluška + Světluška Sayova (×${scorableFireflies}${note})`, pts);
     }
 
     const jezek = countByName(scorableBottomCards, "Ježek");
@@ -1069,10 +1071,12 @@ function calculateScore(myForest, myCave, oppForest) {
         addDetail("leftRight", `Kočka divoká (×${kockaDivoka}, 1 b za kartu z Pomezí = ${woodlandEdgeCount})`, kockaDivoka * woodlandEdgeCount);
     }
 
-    const tchorAlone = scorableAnimalsLR.filter(c =>
-        c.name === "Tchoř" && ((c.slot.left || []).length + (c.slot.right || []).length === 1)
-    ).length;
-    if (tchorAlone > 0) addDetail("leftRight", `Tchoř (sám vlevo/vpravo, ×${tchorAlone}, 10 b/ks)`, tchorAlone * 10);
+    const tchorAlone = scorableAnimalsLR.filter(c => {
+        if (c.name !== "Tchoř") return false;
+        const attachedTotal = (c.slot.top || []).length + (c.slot.bottom || []).length + (c.slot.left || []).length + (c.slot.right || []).length;
+        return attachedTotal === 1;
+    }).length;
+    if (tchorAlone > 0) addDetail("leftRight", `Tchoř (jediná karta u stromu, ×${tchorAlone}, 10 b/ks)`, tchorAlone * 10);
 
     const tipuloidea = countByName(scorableAnimalsLR, "Tipuloidea");
     if (tipuloidea > 0) addDetail("leftRight", `Tipuloidea (×${tipuloidea}, 1 b za netopýra = ${totalBats})`, tipuloidea * totalBats);
