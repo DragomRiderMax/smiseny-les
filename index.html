@@ -103,4 +103,41 @@
             <div class="zone-header">
                 <span id="myNameDisplay">Tvůj les</span>
                 <div class="my-actions">
-                    <button id="playTreeBtn" class="btn tiny primary" disabled title="Klávesová zkratka: 1 (+)">[1] Zasadit jako strom (nebo sazen
+                    <button id="playTreeBtn" class="btn tiny primary" disabled title="Klávesová zkratka: 1 (+)">[1] Zasadit jako strom (nebo sazenici)</button>
+                    <button id="addToCaveBtn" class="btn tiny" disabled title="Klávesová zkratka: 3 (š)">[3] Do jeskyně (<span id="myCaveCount">0</span>)</button>
+                </div>
+            </div>
+            <div id="myForest" class="forest-grid"></div>
+        </section>
+
+        <!-- Tvoje ruka -->
+        <section class="hand-zone">
+            <div class="zone-header">
+                <span>Tvoje ruka (<span id="myHandCount">0</span>/10) – klikni pro výběr, najeď myší / podrž prst pro zvětšení</span>
+            </div>
+            <div id="myHand" class="cards-row hand-row"></div>
+        </section>
+    </div>
+
+    <!-- Lupa při najetí na kartu nebo celý ekosystém stromu -->
+    <div id="cardPreview" class="hidden">
+        <button id="closePreviewBtn" class="btn tiny danger preview-close-btn" type="button">✕ Zavřít lupu</button>
+        <img id="previewImg" src="" alt="Náhled karty">
+        <div id="previewTreeContainer" class="hidden"></div>
+    </div>
+
+    <!-- Okno s výsledky bodování -->
+    <div id="scoreModal" class="score-modal hidden">
+        <div class="score-modal-content">
+            <div class="score-modal-header">
+                <h2>📊 Výsledky hry</h2>
+                <button id="closeScoreModalBtn" class="btn small" type="button">✕</button>
+            </div>
+            <div id="scoreResultsBody"></div>
+        </div>
+    </div>
+
+    <script src="scoring.js?v=2"></script>
+    <script src="game.js?v=19"></script>
+</body>
+</html>
