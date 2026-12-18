@@ -79,7 +79,7 @@ function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = fals
         for (let i = 15; i <= 36; i++) cards.push(`a${i}.png`);
     }
 
-    // Rozšíření Woodland Edge (b1 až b36)
+    // Rozšíření Pomezí / Woodland Edge (b1 až b36)
     if (includeWoodlandEdge) {
         for (let i = 1; i <= 36; i++) {
             cards.push(`b${i}.png`);
@@ -103,8 +103,16 @@ function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = fals
     const p1Hand = cards.splice(0, 6);
     const p2Hand = cards.splice(0, 6);
 
-    // Pravidlo pro 2 hráče: odstranit 30 karet (základ) nebo 55 karet (s Alpami) před přimícháním Zimy
-    const removeCount = includeAlps ? 55 : 30;
+    // Pravidlo pro 2 hráče: odstranění karet před přimícháním Zimy
+    // Základ: 30 | jen Alpy: 55 | jen Pomezí: 45 | Alpy + Pomezí: 80 (Promo počty nemění)
+    let removeCount = 30;
+    if (includeAlps && includeWoodlandEdge) {
+        removeCount = 80;
+    } else if (includeAlps) {
+        removeCount = 55;
+    } else if (includeWoodlandEdge) {
+        removeCount = 45;
+    }
     if (cards.length > removeCount) {
         cards.splice(0, removeCount);
     }
@@ -767,7 +775,7 @@ document.getElementById("playTreeBtn").addEventListener("click", () => {
     const treeFile = isSplitCard ? "back.png" : card;
     me.forest.push({ tree: treeFile, top: [], bottom: [], left: [], right: [] });
 
-    // Za zahrání skutečného stromu (kromě b1–b12 z Woodland Edge) otočíme vrchní kartu z balíčku na mýtinu
+    // Za zahrání skutečného stromu (kromě b1–b12 z Pomezí) otočíme vrchní kartu z balíčku na mýtinu
     const lowerCard = card.toLowerCase();
     const shouldFlipToClearing = !isSplitCard && (PROMO_FLIP_TREES.has(lowerCard) || !isEdgeTreeCard(lowerCard));
 
