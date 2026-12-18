@@ -1500,6 +1500,13 @@ function countByColor(list, color) {
     return list.filter(item => item.color === color).length;
 }
 
+// Spočítá drvodělky přiřazené ke konkrétnímu druhu stromu
+function countDrvodelkaOnTree(animalsLR, treeName) {
+    return animalsLR.filter(
+        item => item.name === "Drvodělka" && CARD_DB[item.slot.tree]?.name === treeName
+    ).length;
+}
+
 // Body za sadu motýlů (1=0, 2=3, 3=6, 4=12, 5=20, 6=35, 7+=42)
 function butterflySetPoints(uniqueCount) {
     if (uniqueCount <= 1) return 0;
@@ -1543,13 +1550,16 @@ function calculateScore(myForest, myCave, oppForest) {
     const allMyAnimalsLR = [...me.leftCards, ...me.rightCards];
     const oppAnimalsLR = [...opp.leftCards, ...opp.rightCards];
 
-    // Drvodělka zvyšuje počet stromů o +1 za každou vyloženou drvodělku
+    // Drvodělka navyšuje počet stromů pro podmínky, většiny a velikost sad,
+    // ale nemá ikonku stromečku a sama o sobě není bodovaný strom.
     const myDrvodelkaCount = countByName(allMyAnimalsLR, "Drvodělka");
     const oppDrvodelkaCount = countByName(oppAnimalsLR, "Drvodělka");
 
-    const treeCount = me.trees.length + myDrvodelkaCount; // vč. sazenic a drvodělek
-    const oppTreeCount = opp.trees.length + oppDrvodelkaCount;
-    const realTreeCount = me.trees.filter(t => t.name !== "Sazenice").length;
+    // Jen karty s ikonkou stromečku (stromy + sazenice, BEZ drvodělek): pro Javor a Jelen
+    const treeIconCount = me.trees.length;
+    // Celkový počet stromů vč. sazenic a drvodělek: pro Strakapoud a Mech
+    const treeCountWithDrvodelka = treeIconCount + myDrvodelkaCount;
+    const oppTreeCountWithDrvodelka = opp.trees.length + oppDrvodelkaCount;
 
     // Pomocné počty pro symboly a kategorie
     const plantCards = me.bottomCards.filter(isPlant);
@@ -1577,7 +1587,12 @@ function calculateScore(myForest, myCave, oppForest) {
     // 1. STROMY
     // ----------------------------
     const bukCount = countByName(me.trees, "Buk");
-    if (bukCount >= 4) addDetail("trees", `Buk (×${bukCount}, 4+ ks = 5 b/ks)`, bukCount * 5);
+    const bukDrvodelka = countDrvodelkaOnTree(allMyAnimalsLR, "Buk");
+    const effectiveBukCount = bukCount + bukDrvodelka;
+    if (bukCount > 0 && effectiveBukCount >= 4) {
+        const drvodelkaNote = bukDrvodelka > 0 ? ` + ${bukDrvodelka}× drvodělka` : "";
+        addDetail("trees", `Buk (×${bukCount}${drvodelkaNote}, 4+ ks = 5 b/ks)`, bukCount * 5);
+    }
 
     const brizaCount = countByName(me.trees, "Bříza");
     if (brizaCount > 0) addDetail("trees", `Bříza (×${brizaCount}, 1 b/ks)`, brizaCount * 1);
@@ -1589,17 +1604,31 @@ function calculateScore(myForest, myCave, oppForest) {
 
     const javorCount = countByName(me.trees, "Javor");
     if (javorCount > 0) {
-        addDetail("trees", `Javor (×${javorCount}, 1 b za každý strom vč. sazenic a drvodělek = ${treeCount})`, javorCount * treeCount);
+        addDetail("trees", `Javor (×${javorCount}, 1 b za strom či sazenici = ${treeIconCount})`, javorCount * treeIconCount);
     }
 
     const kastanCount = countByName(me.trees, "Kaštan");
-    if (kastanCount > 0) addDetail("trees", `Kaštan (×${kastanCount})`, chestnutPoints(kastanCount));
+    const kastanDrvodelka = countDrvodelkaOnTree(allMyAnimalsLR, "Kaštan");
+    const effectiveKastanCount = kastanCount + kastanDrvodelka;
+    if (kastanCount > 0) {
+        const drvodelkaNote = kastanDrvodelka > 0 ? ` + ${kastanDrvodelka}× drvodělka = sada ${effectiveKastanCount}` : "";
+        addDetail("trees", `Kaštan (×${kastanCount}${drvodelkaNote})`, chestnutPoints(effectiveKastanCount));
+    }
 
     const lipaCount = countByName(me.trees, "Lípa");
+    const myLipaDrvodelka = countDrvodelkaOnTree(allMyAnimalsLR, "Lípa");
+    const effectiveLipaCount = lipaCount + myLipaDrvodelka;
+
     const oppLipaCount = countByName(opp.trees, "Lípa");
+    const oppLipaDrvodelka = countDrvodelkaOnTree(oppAnimalsLR, "Lípa");
+    const effectiveOppLipaCount = oppLipaCount + oppLipaDrvodelka;
+
     if (lipaCount > 0) {
-        const perLipa = lipaCount >= oppLipaCount ? 3 : 1;
-        addDetail("trees", `Lípa (×${lipaCount}, ${perLipa} b/ks)`, lipaCount * perLipa);
+        const perLipa = effectiveLipaCount >= effectiveOppLipaCount ? 3 : 1;
+        const compareNote = (myLipaDrvodelka > 0 || oppLipaDrvodelka > 0)
+            ? `, porovnání ${effectiveLipaCount} vs ${effectiveOppLipaCount}`
+            : "";
+        addDetail("trees", `Lípa (×${lipaCount}, ${perLipa} b/ks${compareNote})`, lipaCount * perLipa);
     }
 
     const jedleCount = countByName(me.trees, "Jedle");
@@ -1659,8 +1688,11 @@ function calculateScore(myForest, myCave, oppForest) {
     }
 
     const strakapoud = countByName(me.topCards, "Strakapoud");
-    if (strakapoud > 0 && treeCount >= oppTreeCount) {
-        addDetail("top", `Strakapoud (×${strakapoud}, nejvíce stromů ${treeCount} vs ${oppTreeCount} = 10 b/ks)`, strakapoud * 10);
+    if (strakapoud > 0 && treeCountWithDrvodelka >= oppTreeCountWithDrvodelka) {
+        const note = (myDrvodelkaCount > 0 || oppDrvodelkaCount > 0)
+            ? `nejvíce stromů vč. drvodělek ${treeCountWithDrvodelka} vs ${oppTreeCountWithDrvodelka}`
+            : `nejvíce stromů ${treeCountWithDrvodelka} vs ${oppTreeCountWithDrvodelka}`;
+        addDetail("top", `Strakapoud (×${strakapoud}, ${note} = 10 b/ks)`, strakapoud * 10);
     }
 
     const sojka = countByName(me.topCards, "Sojka");
@@ -1720,8 +1752,11 @@ function calculateScore(myForest, myCave, oppForest) {
     }
 
     const mech = countByName(me.bottomCards, "Mech");
-    if (mech > 0 && realTreeCount >= 10) {
-        addDetail("bottom", `Mech (×${mech}, 10+ skutečných stromů = 10 b/ks)`, mech * 10);
+    if (mech > 0 && treeCountWithDrvodelka >= 10) {
+        const note = myDrvodelkaCount > 0
+            ? `10+ stromů vč. sazenic a drvodělek = ${treeCountWithDrvodelka}`
+            : `10+ stromů vč. sazenic = ${treeCountWithDrvodelka}`;
+        addDetail("bottom", `Mech (×${mech}, ${note} = 10 b/ks)`, mech * 10);
     }
 
     const rosnička = countByName(me.bottomCards, "Rosnička");
@@ -1814,7 +1849,7 @@ function calculateScore(myForest, myCave, oppForest) {
 
     const jelen = countByName(allMyAnimalsLR, "Jelen");
     if (jelen > 0) {
-        addDetail("leftRight", `Jelen (×${jelen}, 1 b za strom [${realTreeCount}] + rostlinu [${plantCount}])`, jelen * (realTreeCount + plantCount));
+        addDetail("leftRight", `Jelen (×${jelen}, 1 b za strom/sazenici [${treeIconCount}] + rostlinu [${plantCount}])`, jelen * (treeIconCount + plantCount));
     }
 
     const danek = countByName(allMyAnimalsLR, "Daněk");
