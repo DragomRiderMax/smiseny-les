@@ -172,9 +172,9 @@ function showTreePreview(treeSlot, isMine, isTouch) {
     const rawW = 68 + (leftCount + rightCount) * 34;
     const rawH = 98 + (topCount + bottomCount) * 48;
 
-    // Max měřítko ~4.06 odpovídá šířce jedné zvětšené karty (68px -> 276px).
-    // Zmenší se jen tehdy, když by se celý ekosystém nevešel do okna.
-    const maxH = Math.max(180, window.innerHeight - 140);
+    // Max výška ekosystému = stejná výška jako jedna zvětšená karta (~410 px při šířce 276 px),
+    // na menším okně se ještě zmenší, ať nepřeteče mimo obrazovku.
+    const maxH = Math.min(410, Math.max(180, window.innerHeight - 140));
     const maxW = Math.max(200, window.innerWidth - 64);
     const scale = Math.min(4.06, maxH / rawH, maxW / rawW);
 
