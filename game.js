@@ -11,7 +11,45 @@ const db = firebase.database();
 // ==========================================
 // 2. DEFINICE TVÝCH KARET
 // ==========================================
-function buildDeck(includeAlps) {
+const PROMO_FULL_CARDS = new Set([
+    "p1.png",
+    "p4.png",
+    "p14.png",
+    "p15.png",
+    "p18.png",
+    "p19.png",
+    "p30.png"
+]);
+
+const PROMO_FLIP_TREES = new Set([
+    "p1.png",
+    "p4.png",
+    "p14.png",
+    "p15.png",
+    "p18.png",
+    "p19.png",
+    "p30.png"
+]);
+
+function isSplitTreeCard(filename) {
+    if (/^[ca]\d+\.png$/i.test(filename)) return true;
+
+    const edgeMatch = filename.match(/^b(\d+)\.png$/i);
+    if (edgeMatch && Number(edgeMatch[1]) >= 13) return true;
+
+    if (/^p\d+\.png$/i.test(filename) && !PROMO_FULL_CARDS.has(filename.toLowerCase())) {
+        return true;
+    }
+
+    return false;
+}
+
+function isEdgeTreeCard(filename) {
+    const match = filename.toLowerCase().match(/^b(\d+)\.png$/);
+    return !!match && Number(match[1]) >= 1 && Number(match[1]) <= 12;
+}
+
+function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = false) {
     let cards = [];
 
     // Základní hra - stromy
@@ -39,6 +77,20 @@ function buildDeck(includeAlps) {
         for (let i = 0; i < 7; i++) cards.push("modrin x7.png");
         for (let i = 0; i < 7; i++) cards.push("borovice L x7.png");
         for (let i = 15; i <= 36; i++) cards.push(`a${i}.png`);
+    }
+
+    // Rozšíření Woodland Edge (b1 až b36)
+    if (includeWoodlandEdge) {
+        for (let i = 1; i <= 36; i++) {
+            cards.push(`b${i}.png`);
+        }
+    }
+
+    // Promo karty (p1 až p30)
+    if (includePromo) {
+        for (let i = 1; i <= 30; i++) {
+            cards.push(`p${i}.png`);
+        }
     }
 
     // Zamíchání hlavního balíčku (Fisher-Yates)
@@ -362,10 +414,14 @@ document.getElementById("createBtn").addEventListener("click", () => {
     undoHistory = [];
     updateUndoButton();
     const includeAlps = document.getElementById("includeAlps").checked;
-    const initial = buildDeck(includeAlps);
+    const includeWoodlandEdge = document.getElementById("includeWoodlandEdge")?.checked || false;
+    const includePromo = document.getElementById("includePromo")?.checked || false;
+    const initial = buildDeck(includeAlps, includeWoodlandEdge, includePromo);
 
     const newState = {
         includeAlps: includeAlps,
+        includeWoodlandEdge: includeWoodlandEdge,
+        includePromo: includePromo,
         winterCount: 0,
         deck: initial.deck,
         clearing: [],
@@ -405,6 +461,8 @@ function startListening() {
         if (!data) return;
         gameState = {
             includeAlps: data.includeAlps || false,
+            includeWoodlandEdge: data.includeWoodlandEdge || false,
+            includePromo: data.includePromo || false,
             winterCount: data.winterCount || 0,
             deck: data.deck || [],
             clearing: data.clearing || [],
@@ -704,13 +762,16 @@ document.getElementById("playTreeBtn").addEventListener("click", () => {
     pushUndoState();
     const me = gameState[myRole];
     const card = me.hand.splice(selectedHandIndex, 1)[0];
-    // Dělené karty (c*.png / a*.png) jsou při zasazení jako sazenice otočené rubem nahoru
-    const isSplitCard = /^[ca]\d+\.png$/i.test(card);
+    // Dělené karty (c*, a*, b13–b36, p* kromě celých) jsou při zasazení jako sazenice otočené rubem nahoru
+    const isSplitCard = isSplitTreeCard(card);
     const treeFile = isSplitCard ? "back.png" : card;
     me.forest.push({ tree: treeFile, top: [], bottom: [], left: [], right: [] });
 
-    // Za zahrání skutečného stromu (ne sazenice) otočíme vrchní kartu z balíčku na mýtinu
-    if (!isSplitCard && gameState.winterCount < 3) {
+    // Za zahrání skutečného stromu (kromě b1–b12 z Woodland Edge) otočíme vrchní kartu z balíčku na mýtinu
+    const lowerCard = card.toLowerCase();
+    const shouldFlipToClearing = !isSplitCard && (PROMO_FLIP_TREES.has(lowerCard) || !isEdgeTreeCard(lowerCard));
+
+    if (shouldFlipToClearing && gameState.winterCount < 3) {
         while (gameState.deck.length > 0) {
             const flipped = gameState.deck.pop();
             if (flipped === "zima x3.png") {
@@ -770,7 +831,11 @@ document.getElementById("newGameBtn").addEventListener("click", () => {
     if (!confirm("Opravdu zamíchat všechny karty a rozdat znovu?")) return;
     undoHistory = [];
     updateUndoButton();
-    const initial = buildDeck(gameState.includeAlps);
+    const initial = buildDeck(
+        gameState.includeAlps,
+        gameState.includeWoodlandEdge,
+        gameState.includePromo
+    );
     gameState.winterCount = 0;
     gameState.deck = initial.deck;
     gameState.clearing = [];
