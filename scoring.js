@@ -198,190 +198,58 @@ const CARD_DB = {
     "p29.png": {"split": "horizontal", "top": {"name": "Sojka Chocholatá", "color": "hnědá"}, "bottom": {"name": "Bobr", "color": "světle modrá"}},
     "p30.png": {"split": "full", "name": "Lookout", "color": null}
 };
+
 // ==========================================
 // DEFINICE IKON A KATEGORIÍ
 // ==========================================
-const SHRUB_NAMES = [
-    "Bez",
-    "Líska",
-    "Trnka"
-];
-
+const SHRUB_NAMES = ["Bez", "Líska", "Trnka"];
 const BUTTERFLY_NAMES = [
-    "Perleťovec stříbropásek",
-    "Batolec duhový",
-    "Babočka osiková",
-    "Babočka jilmová",
-    "Babočka paví oko",
-    "Jasoň alpský",
-    "Babočka síťkovaná",
-    "Brimstone"
+    "Perleťovec stříbropásek", "Batolec duhový", "Babočka osiková",
+    "Babočka jilmová", "Babočka paví oko", "Jasoň alpský",
+    "Babočka síťkovaná", "Brimstone"
 ];
-
 const INSECT_NAMES = [
-    "Komár",
-    "Drvodělka",
-    "Mravenec",
-    "Roháč",
-    "Světluška",
-    "Kobylka",
-    "Včelí roj",
-    "Tipuloidea",
-    "Světluška Sayova",
-    "Cikáda",
-    ...BUTTERFLY_NAMES
+    "Komár", "Drvodělka", "Mravenec", "Roháč", "Světluška",
+    "Kobylka", "Včelí roj", "Tipuloidea", "Světluška Sayova",
+    "Cikáda", ...BUTTERFLY_NAMES
 ];
-
-const LIZARD_NAMES = [
-    "Čolek",
-    "Mlok",
-    "Želva",
-    "Rosnička",
-    "Ropucha",
-    "Aligátor"
-];
-
-const MUSHROOM_NAMES = [
-    "Bedla",
-    "Hřib",
-    "Liška obecná",
-    "Muchomůrka červená",
-    "Stroček trubkovitý"
-];
-
+const LIZARD_NAMES = ["Čolek", "Mlok", "Želva", "Rosnička", "Ropucha", "Aligátor"];
+const MUSHROOM_NAMES = ["Bedla", "Hřib", "Liška obecná", "Muchomůrka červená", "Stroček trubkovitý"];
 const PLANT_NAMES = [
-    "Kapradina",
-    "Jahodník",
-    "Ostružiník",
-    "Mech",
-    "Borůvka",
-    "Hořec",
-    "Plesnivec alpský",
-    "Náprstník",
-    "Kopřiva",
-    "Jmelí",
-    "Tulipán lesní",
-    "Guaraná",
-    "Paeonia",
-    "Marsh Cinquefoil"
+    "Kapradina", "Jahodník", "Ostružiník", "Mech", "Borůvka",
+    "Hořec", "Plesnivec alpský", "Náprstník", "Kopřiva", "Jmelí",
+    "Tulipán lesní", "Guaraná", "Paeonia", "Marsh Cinquefoil"
 ];
-
 const PAW_NAMES = [
-    "Svišť",
-    "Zajíc bělák",
-    "Jezevec",
-    "Zajíc",
-    "Liška",
-    "Mýval",
-    "Medvěd",
-    "Kuna",
-    "Rys",
-    "Plch",
-    "Vlk",
-    "Ježek",
-    "Krtek",
-    "Veverka",
-    "Hryzec",
-    "Kočka divoká",
-    "Tchoř",
-    "Troll",
-    "Meeps",
-    "Liška polární",
-    "Sobol",
-    "Ježura australská",
-    "Rys iberský",
-    "Velký, zlý vlk",
-    "Gibbon",
-    "Bobr",
-    "Panda červená",
-    "Ženetka"
+    "Svišť", "Zajíc bělák", "Jezevec", "Zajíc", "Liška", "Mýval",
+    "Medvěd", "Kuna", "Rys", "Plch", "Vlk", "Ježek", "Krtek",
+    "Veverka", "Hryzec", "Kočka divoká", "Tchoř", "Troll", "Meeps",
+    "Liška polární", "Sobol", "Ježura australská", "Rys iberský",
+    "Velký, zlý vlk", "Gibbon", "Bobr", "Panda červená", "Ženetka"
 ];
-
-const ANTLER_NAMES = [
-    "Jelen",
-    "Srnec",
-    "Daněk",
-    "Wapiti"
-];
-
+const ANTLER_NAMES = ["Jelen", "Srnec", "Daněk", "Wapiti"];
 const BIRD_NAMES = [
-    "Jestřáb",
-    "Strakapoud",
-    "Pěnkava",
-    "Puštík",
-    "Hýl",
-    "Sojka",
-    "Orel",
-    "Orlosup",
-    "Krkavec",
-    "Straka",
-    "Slavík",
-    "Sova pálená",
-    "Bramborníček",
-    "Červenka",
-    "Kardinál",
-    "Kukačka",
-    "Straka australská",
-    "Arara-Azuil",
-    "Čáp Bílý",
-    "Čáp černý",
-    "Pitta",
-    "Spoonbill",
+    "Jestřáb", "Strakapoud", "Pěnkava", "Puštík", "Hýl", "Sojka",
+    "Orel", "Orlosup", "Krkavec", "Straka", "Slavík", "Sova pálená",
+    "Bramborníček", "Červenka", "Kardinál", "Kukačka", "Straka australská",
+    "Arara-Azuil", "Čáp Bílý", "Čáp černý", "Pitta", "Spoonbill",
     "Sojka Chocholatá"
 ];
-
 const BAT_NAMES = [
-    "Netopýr ušatý",
-    "Netopýr velkouchý",
-    "Netopýr černý",
-    "Vrápenec velký",
-    "Netopýr Saviův",
-    "Netopýr hvízdavý",
-    "Netopýr Dürrerův",
-    "Dracula"
+    "Netopýr ušatý", "Netopýr velkouchý", "Netopýr černý", "Vrápenec velký",
+    "Netopýr Saviův", "Netopýr hvízdavý", "Netopýr Dürrerův", "Dracula"
 ];
-
 const HOOFED_NAMES = [
-    "Jelen",
-    "Srnec",
-    "Daněk",
-    "Prase divoké",
-    "Sele",
-    "Kamzík",
-    "Kozorožec",
-    "Prase divoké (♀)",
-    "Zubr",
-    "Bizon",
-    "Wapiti",
-    "Ovce"
+    "Jelen", "Srnec", "Daněk", "Prase divoké", "Sele", "Kamzík",
+    "Kozorožec", "Prase divoké (♀)", "Zubr", "Bizon", "Wapiti", "Ovce"
 ];
+const BOOT_NAMES = ["Dracula", "Rotkäppchen", "Loupežník"];
+const SWAMP_NAMES = ["Marsh Cinquefoil", "Aligátor", "Spoonbill"];
 
-const BOOT_NAMES = [
-    "Dracula",
-    "Rotkäppchen",
-    "Loupežník"
-];
-
-// Kategorie "bažina" – připraveno pro budoucí využití
-const SWAMP_NAMES = [
-    "Marsh Cinquefoil",
-    "Aligátor",
-    "Spoonbill"
-];
-
-// Poloviny Promo karet, které se pro účely bodování počítají jako karty z Pomezí
 const PROMO_EDGE_ITEMS = new Set([
-    "p6.png:Červenka",
-    "p6.png:Hryzec",
-    "p7.png:Bizon",
-    "p7.png:Čáp Bílý",
-    "p8.png:Kardinál",
-    "p8.png:Světluška Sayova",
-    "p12.png:Jmelí",
-    "p12.png:Tulipán lesní",
-    "p13.png:Meeps",
-    "p13.png:Sele",
-    "p24.png:Cikáda"
+    "p6.png:Červenka", "p6.png:Hryzec", "p7.png:Bizon", "p7.png:Čáp Bílý",
+    "p8.png:Kardinál", "p8.png:Světluška Sayova", "p12.png:Jmelí",
+    "p12.png:Tulipán lesní", "p13.png:Meeps", "p13.png:Sele", "p24.png:Cikáda"
 ]);
 
 // ==========================================
@@ -426,14 +294,13 @@ function slotHasPawOrHoofed(slot) {
     return false;
 }
 
-// Vytáhne ze stromu/keře všechny zahrané části (včetně barvy symbolu)
 function extractPlayerItems(forest) {
-    const trees = [];        // { file, name, color, slot } – stromy, sazenice i keře
-    const topCards = [];     // { file, name, color, position, slot }
+    const trees = [];
+    const topCards = [];
     const bottomCards = [];
     const leftCards = [];
     const rightCards = [];
-    const allCards = [];     // všechny vyložené karty s informací v CARD_DB (stromy, keře + přílohy)
+    const allCards = [];
 
     (forest || []).forEach(slot => {
         const treeFile = slot.tree;
@@ -502,26 +369,22 @@ function countDrvodelkaOnTree(animalsLR, treeName, onlyUnmuted = false) {
     ).length;
 }
 
-// Body za sadu motýlů (1=0, 2=3, 3=6, 4=12, 5=20, 6=35, 7=55, 8+=80)
 function butterflySetPoints(uniqueCount) {
     const map = { 0: 0, 1: 0, 2: 3, 3: 6, 4: 12, 5: 20, 6: 35, 7: 55, 8: 80 };
     return map[Math.min(8, uniqueCount)] || 0;
 }
 
-// Body za sadu kaštanů (1=1, 2=4, 3=9, 4=16, 5=25, 6=36, 7+=49)
 function chestnutPoints(count) {
     if (count <= 0) return 0;
     if (count >= 7) return 49;
     return count * count;
 }
 
-// Body za různé druhy rostlin pro Náprstník (1=1, 2=3, 3=6, 4=10, 5+=15)
 function foxglovePoints(uniquePlantCount) {
     const map = { 0: 0, 1: 1, 2: 3, 3: 6, 4: 10, 5: 15 };
     return map[Math.min(5, uniquePlantCount)] || 0;
 }
 
-// Body za počet zajíců pro Rysa iberského (1=0, 2=3, 3=6, 4=12, 5+=20)
 function iberianLynxPoints(hareCount) {
     const map = { 0: 0, 1: 0, 2: 3, 3: 6, 4: 12, 5: 20 };
     return map[Math.min(5, hareCount)] || 0;
@@ -554,30 +417,23 @@ function calculateScore(myForest, myCave, oppForest) {
     const allMyAnimalsLR = [...me.leftCards, ...me.rightCards];
     const oppAnimalsLR = [...opp.leftCards, ...opp.rightCards];
 
-    // Karty nezrušené Jmelím (Jmelí vynuluje body celého svého ekosystému, ale samo dál boduje;
-    // symboly/barvy/ikony z toho slotu se dál počítají pro podmínky ostatních karet v lese)
     const scorableTrees = me.trees.filter(t => !hasMistletoe(t.slot));
     const scorableTopCards = me.topCards.filter(c => !isCardMutedByMistletoe(c));
     const scorableBottomCards = me.bottomCards.filter(c => !isCardMutedByMistletoe(c));
     const scorableAnimalsLR = allMyAnimalsLR.filter(c => !isCardMutedByMistletoe(c));
 
-    // Drvodělka navyšuje počet stromů pro podmínky, většiny a velikost sad,
-    // ale nemá ikonku stromečku a sama o sobě není bodovaný strom.
     const myDrvodelkaCount = countByName(allMyAnimalsLR, "Drvodělka");
     const oppDrvodelkaCount = countByName(oppAnimalsLR, "Drvodělka");
 
-    // Skutečné stromy a sazenice (BEZ keřů Bez/Líska/Trnka a BEZ drvodělek)
     const myRealTreesAndSeedlings = me.trees.filter(t => !isShrub(t.name));
     const oppRealTreesAndSeedlings = opp.trees.filter(t => !isShrub(t.name));
     const treeIconCount = myRealTreesAndSeedlings.length;
     const seedlingCount = me.trees.filter(t => t.name === "Sazenice").length;
     const shrubCount = me.trees.filter(t => isShrub(t.name)).length;
 
-    // Celkový počet stromů vč. sazenic a drvodělek (BEZ keřů): pro Strakapoud a Mech
     const treeCountWithDrvodelka = treeIconCount + myDrvodelkaCount;
     const oppTreeCountWithDrvodelka = oppRealTreesAndSeedlings.length + oppDrvodelkaCount;
 
-    // Počty symbolů a kategorií (všude přes všechny vyložené karty v lese)
     const plantCards = allMyCards.filter(isPlant);
     const plantCount = plantCards.length;
     const uniquePlantCount = new Set(plantCards.map(c => c.name)).size;
@@ -599,12 +455,12 @@ function calculateScore(myForest, myCave, oppForest) {
     ).size;
     const alpineCardCount = allMyCards.filter(c => isAlpineCard(c.file)).length;
     const woodlandEdgeCount = allMyCards.filter(isWoodlandEdgeCard).length;
+    const greenCount = countByColor(allMyCards, "zelená");
     const darkGreenCount = countByColor(allMyCards, "tmavě zelená");
     const brownCount = countByColor(allMyCards, "hnědá");
     const lightBlueCount = countByColor(allMyCards, "světle modrá");
     const yellowCount = countByColor(allMyCards, "žlutá");
 
-    // Unikátní druhy stromů (BEZ sazenic a BEZ keřů; vč. všech promo stromů vč. Lookout)
     const treeNamesSet = new Set(
         myRealTreesAndSeedlings.filter(t => t.name !== "Sazenice").map(t => t.name)
     );
@@ -615,7 +471,6 @@ function calculateScore(myForest, myCave, oppForest) {
         (slot.right || []).length > 0
     ).length;
 
-    // Informativní poznámka, pokud je někde Jmelí
     const mistletoeSlotCount = (myForest || []).filter(hasMistletoe).length;
     if (mistletoeSlotCount > 0) {
         breakdown.details.push({
@@ -664,12 +519,15 @@ function calculateScore(myForest, myCave, oppForest) {
         addDetail("trees", `Kanadský javor (×${kanadskyJavorCount}, 1 b za rostlinu [${plantCount}] + 1 b za keř [${shrubCount}])`, pts);
     }
 
+    // ÚPRAVA: Jmelí neruší počet kaštanů ani drvodělek na nich do sady
+    const kastanTotal = countByName(me.trees, "Kaštan");
     const kastanScorable = countByName(scorableTrees, "Kaštan");
-    const kastanDrvodelka = countDrvodelkaOnTree(allMyAnimalsLR, "Kaštan", true);
-    const effectiveKastanCount = kastanScorable + kastanDrvodelka;
-    if (kastanScorable > 0) {
+    const kastanDrvodelka = countDrvodelkaOnTree(allMyAnimalsLR, "Kaštan", false);
+    const effectiveKastanCount = kastanTotal + kastanDrvodelka;
+    if (kastanScorable > 0 && effectiveKastanCount > 0) {
+        const mutedNote = kastanTotal !== kastanScorable ? ` (celkem ${kastanTotal} vč. jmelí)` : "";
         const drvodelkaNote = kastanDrvodelka > 0 ? ` + ${kastanDrvodelka}× drvodělka = sada ${effectiveKastanCount}` : "";
-        addDetail("trees", `Kaštan (×${kastanScorable}${drvodelkaNote})`, chestnutPoints(effectiveKastanCount));
+        addDetail("trees", `Kaštan (×${kastanScorable}${mutedNote}${drvodelkaNote})`, chestnutPoints(effectiveKastanCount));
     }
 
     const lipaTotal = countByName(me.trees, "Lípa");
@@ -773,7 +631,6 @@ function calculateScore(myForest, myCave, oppForest) {
     const krkavec = countByName(scorableTopCards, "Krkavec");
     if (krkavec > 0) addDetail("top", `Krkavec (×${krkavec}, 5 b/ks)`, krkavec * 5);
 
-    // Pomezí – horní
     const straka = countByName(scorableTopCards, "Straka");
     if (straka > 0) addDetail("top", `Straka (×${straka}, 3 b/ks)`, straka * 3);
 
@@ -783,7 +640,6 @@ function calculateScore(myForest, myCave, oppForest) {
     const sovaPalena = countByName(scorableTopCards, "Sova pálená");
     if (sovaPalena > 0) addDetail("top", `Sova pálená (×${sovaPalena}, 3 b za netopýra = ${totalBats})`, sovaPalena * totalBats * 3);
 
-    // Promo – horní
     const brambornicek = countByName(scorableTopCards, "Bramborníček");
     if (brambornicek > 0) addDetail("top", `Bramborníček (×${brambornicek}, 1 b za rostlinu = ${plantCount})`, brambornicek * plantCount);
 
@@ -904,7 +760,6 @@ function calculateScore(myForest, myCave, oppForest) {
     const plesnivec = countByName(scorableBottomCards, "Plesnivec alpský");
     if (plesnivec > 0) addDetail("bottom", `Plesnivec alpský (×${plesnivec}, 3 b/ks)`, plesnivec * 3);
 
-    // Pomezí – spodní
     const naprstnik = countByName(scorableBottomCards, "Náprstník");
     if (naprstnik > 0) {
         const perCard = foxglovePoints(uniquePlantCount);
@@ -920,7 +775,6 @@ function calculateScore(myForest, myCave, oppForest) {
     const hryzec = countByName(scorableBottomCards, "Hryzec");
     if (hryzec > 0) addDetail("bottom", `Hryzec (×${hryzec}, 0 b - efekt)`, 0);
 
-    // Promo – spodní
     const tulipan = countByName(scorableBottomCards, "Tulipán lesní");
     if (tulipan > 0) addDetail("bottom", `Tulipán lesní (×${tulipan}, 3 b/ks)`, tulipan * 3);
 
@@ -962,13 +816,18 @@ function calculateScore(myForest, myCave, oppForest) {
     // ----------------------------
     // 4. LEVÉ A PRAVÉ KARTY (+ sada netopýrů vč. Draculy nahoře)
     // ----------------------------
-    const totalHares = countByName(allMyAnimalsLR, "Zajíc") + countByName(allMyAnimalsLR, "Zajíc bělák");
-    const scorableHares = countByName(scorableAnimalsLR, "Zajíc") + countByName(scorableAnimalsLR, "Zajíc bělák");
-    if (scorableHares > 0) {
+    // ÚPRAVA: sada n^2, za každého zajíce na stromě s Jmelím odečteme n bodů
+    const hareCards = allMyAnimalsLR.filter(c => c.name === "Zajíc" || c.name === "Zajíc bělák");
+    const totalHares = hareCards.length;
+    const mutedHares = hareCards.filter(c => hasMistletoe(c.slot)).length;
+    if (totalHares > 0) {
+        const basePoints = totalHares * totalHares;
+        const penalty = mutedHares * totalHares;
+        const penaltyNote = mutedHares > 0 ? `, -${penalty} b za ${mutedHares}× na Jmelí (×${totalHares})` : "";
         addDetail(
             "leftRight",
-            `Zajíc + Zajíc bělák (×${scorableHares}, sada na druhou = ${scorableHares}²)`,
-            scorableHares * scorableHares
+            `Zajíc + Zajíc bělák (×${totalHares}, sada na druhou = ${basePoints}${penaltyNote})`,
+            basePoints - penalty
         );
     }
 
@@ -1031,7 +890,7 @@ function calculateScore(myForest, myCave, oppForest) {
     const komar = countByName(scorableAnimalsLR, "Komár");
     if (komar > 0) addDetail("leftRight", `Komár (×${komar}, 1 b za netopýra = ${totalBats})`, komar * totalBats);
 
-   const scorableBats = batCards.filter(c => !isCardMutedByMistletoe(c)).length;
+    const scorableBats = batCards.filter(c => !isCardMutedByMistletoe(c)).length;
     if (uniqueBats >= 3 && scorableBats > 0) {
         const scorableDraculaCount = batCards.filter(c => c.name === "Dracula" && !isCardMutedByMistletoe(c)).length;
         const pts = scorableBats * 5 - scorableDraculaCount * 5;
@@ -1063,7 +922,6 @@ function calculateScore(myForest, myCave, oppForest) {
     const tetrev = countByName(scorableAnimalsLR, "Tetřev");
     if (tetrev > 0) addDetail("leftRight", `Tetřev (×${tetrev}, 1 b za rostlinu = ${plantCount})`, tetrev * plantCount);
 
-    // Pomezí – vlevo/vpravo
     const zubr = countByName(scorableAnimalsLR, "Zubr");
     if (zubr > 0) {
         addDetail("leftRight", `Zubr (×${zubr}, 2 b za tmavě zelenou [${darkGreenCount}] + hnědou [${brownCount}])`, zubr * 2 * (darkGreenCount + brownCount));
@@ -1087,7 +945,6 @@ function calculateScore(myForest, myCave, oppForest) {
     const vceliRoj = countByName(scorableAnimalsLR, "Včelí roj");
     if (vceliRoj > 0) addDetail("leftRight", `Včelí roj (×${vceliRoj}, 1 b za rostlinu = ${plantCount})`, vceliRoj * plantCount);
 
-    // Promo – vlevo/vpravo
     const bizon = countByName(scorableAnimalsLR, "Bizon");
     if (bizon > 0) {
         addDetail("leftRight", `Bizon (×${bizon}, 2 b za tmavě zelenou [${darkGreenCount}] + hnědou [${brownCount}])`, bizon * 2 * (darkGreenCount + brownCount));
@@ -1104,12 +961,13 @@ function calculateScore(myForest, myCave, oppForest) {
     const zenetka = countByName(scorableAnimalsLR, "Ženetka");
     if (zenetka > 0) addDetail("leftRight", `Ženetka (×${zenetka}, 5 b/ks)`, zenetka * 5);
 
+    // ÚPRAVA: 2 b × (sazenice + světle modré + tmavě zelené + zelené karty)
     const wapiti = countByName(scorableAnimalsLR, "Wapiti");
     if (wapiti > 0) {
-        const pts = wapiti * 2 * (seedlingCount + lightBlueCount + darkGreenCount);
+        const pts = wapiti * 2 * (seedlingCount + lightBlueCount + darkGreenCount + greenCount);
         addDetail(
             "leftRight",
-            `Wapiti (×${wapiti}, 2 b za sazenici [${seedlingCount}] + světle modrou [${lightBlueCount}] + tmavě zelenou [${darkGreenCount}])`,
+            `Wapiti (×${wapiti}, 2 b za sazenici [${seedlingCount}] + světle modrou [${lightBlueCount}] + tmavě zelenou [${darkGreenCount}] + zelenou [${greenCount}])`,
             pts
         );
     }
