@@ -146,11 +146,11 @@ function showSingleCardPreview(filename, positionClass, isTouch) {
 }
 
 function showTreePreview(treeSlot, isMine, isTouch) {
-    const totalAttached =
-        (treeSlot.top || []).length +
-        (treeSlot.bottom || []).length +
-        (treeSlot.left || []).length +
-        (treeSlot.right || []).length;
+    const topCount = (treeSlot.top || []).length;
+    const bottomCount = (treeSlot.bottom || []).length;
+    const leftCount = (treeSlot.left || []).length;
+    const rightCount = (treeSlot.right || []).length;
+    const totalAttached = topCount + bottomCount + leftCount + rightCount;
 
     // Můj les -> lupa nahoře (přes soupeře); soupeřův les -> lupa dole (přes mě)
     const positionClass = isMine ? "preview-top" : "preview-bottom";
@@ -166,20 +166,20 @@ function showTreePreview(treeSlot, isMine, isTouch) {
 
     previewImg.classList.add("hidden");
     previewTreeContainer.innerHTML = "";
+    previewTreeContainer.style.width = "";
+    previewTreeContainer.style.height = "";
 
-    // Vytvoříme čistou kopii celého stromu s kartami okolo (bez ovládacích šipek)
-    const clone = buildTreeSlotElement(treeSlot, false, false);
-    const rawW = parseFloat(clone.style.width);
-    const rawH = parseFloat(clone.style.height);
+    const rawW = 68 + (leftCount + rightCount) * 34;
+    const rawH = 98 + (topCount + bottomCount) * 48;
 
-    // Automatické měřítko do 45 % výšky obrazovky, aby lupa nepřekryla druhou půlku stolu
-    const maxH = window.innerHeight * 0.45;
-    const maxW = window.innerWidth * 0.55;
-    const scale = Math.min(2.20, maxH / rawH, maxW / rawW);
+    // Max měřítko ~4.06 odpovídá šířce jedné zvětšené karty (68px -> 276px).
+    // Zmenší se jen tehdy, když by se celý ekosystém nevešel do okna.
+    const maxH = Math.max(180, window.innerHeight - 140);
+    const maxW = Math.max(200, window.innerWidth - 64);
+    const scale = Math.min(4.06, maxH / rawH, maxW / rawW);
 
-    clone.style.transform = `scale(${scale.toFixed(2)})`;
-    previewTreeContainer.style.width = `${Math.ceil(rawW * scale)}px`;
-    previewTreeContainer.style.height = `${Math.ceil(rawH * scale)}px`;
+    // Nativní zvětšení rozměrů karet bez transform: scale(), aby text zůstal ostrý
+    const clone = buildTreeSlotElement(treeSlot, false, false, scale);
 
     previewTreeContainer.appendChild(clone);
     previewTreeContainer.classList.remove("hidden");
@@ -435,7 +435,14 @@ function renderGame() {
     // Mýtina
     const clearingEl = document.getElementById("clearingCards");
     clearingEl.innerHTML = "";
-    document.getElementById("clearingCount").textContent = gameState.clearing.length;
+    const clearingLen = gameState.clearing.length;
+    document.getElementById("clearingCount").textContent = clearingLen;
+    const clearingHeaderEl = document.getElementById("clearingHeader");
+    const clearingFullNoteEl = document.getElementById("clearingFullNote");
+    const isClearingFull = clearingLen >= 10;
+    if (clearingHeaderEl) clearingHeaderEl.classList.toggle("clearing-full", isClearingFull);
+    if (clearingFullNoteEl) clearingFullNoteEl.classList.toggle("hidden", !isClearingFull);
+
     gameState.clearing.forEach((cardFile, idx) => {
         const img = document.createElement("img");
         img.src = `karty/${encodeURIComponent(cardFile)}`;
@@ -483,7 +490,7 @@ function renderGame() {
 }
 
 // Sestavení jednoho ekosystému stromu s přesným zarovnáním vůči středovému stromu (polovina karty viditelná)
-function buildTreeSlotElement(treeSlot, isMine, withHoverPreview) {
+function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1) {
     const slotEl = document.createElement("div");
     slotEl.className = "tree-slot";
 
@@ -492,11 +499,22 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview) {
     const leftCards = treeSlot.left || [];
     const rightCards = treeSlot.right || [];
 
-    // Každá přiložená karta vyčuhuje přesně o polovinu své šířky (34px) / výšky (48px)
-    const stripX = 34;
-    const stripY = 48;
-    const baseW = 68;
-    const baseH = 98;
+    const isScaled = unitScale !== 1;
+    // Každá přiložená karta vyčuhuje přesně o polovinu své šířky (34px) / výšky (48px) – při unitScale > 1 nativně zvětšené
+    const baseW = Math.round(68 * unitScale);
+    const baseH = Math.round(98 * unitScale);
+    const stripX = Math.round(34 * unitScale);
+    const stripY = Math.round(48 * unitScale);
+    const overlapX = baseW - stripX;
+    const overlapY = baseH - stripY;
+    const scaledRadius = Math.min(8, Math.max(5, Math.round(2 * unitScale)));
+
+    const applyCardStyle = (imgEl) => {
+        if (!isScaled) return;
+        imgEl.style.width = `${baseW}px`;
+        imgEl.style.height = `${baseH}px`;
+        imgEl.style.borderRadius = `${scaledRadius}px`;
+    };
 
     const padLeft = leftCards.length * stripX;
     const padRight = rightCards.length * stripX;
@@ -538,6 +556,13 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview) {
             cImg.src = `karty/${encodeURIComponent(cFile)}`;
             cImg.className = "card-img";
             cImg.style.zIndex = String(25 - i);
+            applyCardStyle(cImg);
+            if (isScaled && i > 0) {
+                if (key === "top") cImg.style.marginBottom = `-${overlapY}px`;
+                else if (key === "bottom") cImg.style.marginTop = `-${overlapY}px`;
+                else if (key === "left") cImg.style.marginRight = `-${overlapX}px`;
+                else if (key === "right") cImg.style.marginLeft = `-${overlapX}px`;
+            }
             sideDiv.appendChild(cImg);
         });
         slotEl.appendChild(sideDiv);
@@ -549,6 +574,7 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview) {
     treeImg.className = "card-img tree-center";
     treeImg.style.left = `${padLeft}px`;
     treeImg.style.top = `${padTop}px`;
+    applyCardStyle(treeImg);
 
     // Pokud je to můj les a mám vybranou kartu v ruce, zobrazím tlačítka pro zasunutí přímo na stromě
     if (isMine && selectedHandIndex !== null) {
@@ -649,6 +675,28 @@ document.getElementById("playTreeBtn").addEventListener("click", () => {
     const isSplitCard = /^[ca]\d+\.png$/i.test(card);
     const treeFile = isSplitCard ? "back.png" : card;
     me.forest.push({ tree: treeFile, top: [], bottom: [], left: [], right: [] });
+
+    // Za zahrání skutečného stromu (ne sazenice) otočíme vrchní kartu z balíčku na mýtinu
+    if (!isSplitCard && gameState.winterCount < 3) {
+        while (gameState.deck.length > 0) {
+            const flipped = gameState.deck.pop();
+            if (flipped === "zima x3.png") {
+                gameState.winterCount += 1;
+                if (gameState.winterCount >= 3) {
+                    selectedHandIndex = null;
+                    saveState();
+                    alert("❄️ Při otáčení karty na mýtinu vyšla 3. karta ZIMA! Hra okamžitě končí, spočítejte body!");
+                    return;
+                } else {
+                    alert(`❄️ Při otáčení karty na mýtinu vyšla karta ZIMA (${gameState.winterCount}/3)! Otáčí se další karta.`);
+                }
+            } else {
+                gameState.clearing.push(flipped);
+                break;
+            }
+        }
+    }
+
     selectedHandIndex = null;
     saveState();
 });
