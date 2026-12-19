@@ -556,3 +556,11 @@ header {
 .score-details-list li {
     margin-bottom: 3px;
 }
+
+/* Podpis v lobby */
+.modal .lobby-credit {
+    margin: 14px 0 0;
+    font-size: 0.78rem;
+    color: #8fa698;
+    text-align: center;
+}
