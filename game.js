@@ -732,13 +732,24 @@ function renderGame() {
     const oppRole = myRole === "p1" ? "p2" : "p1";
     const opp = gameState[oppRole];
 
+    const lastActionBarEl = document.getElementById("lastActionBar");
     const lastActionEl = document.getElementById("lastActionText");
-    if (lastActionEl) {
+    if (lastActionBarEl && lastActionEl) {
         const entries = Array.isArray(gameState.actionLog) && gameState.actionLog.length > 0
-            ? gameState.actionLog
+            ? [...gameState.actionLog]
             : [gameState.lastAction || "Zatím žádný tah."];
-        lastActionEl.textContent = entries.join(" • ");
+
         lastActionEl.title = entries.join("\n");
+        lastActionEl.textContent = entries.join(" • ");
+
+        while (entries.length > 1 && lastActionBarEl.scrollWidth > lastActionBarEl.clientWidth) {
+            entries.pop();
+            lastActionEl.textContent = entries.join(" • ");
+        }
+
+        if (Array.isArray(gameState.actionLog) && gameState.actionLog.length > entries.length) {
+            gameState.actionLog = entries;
+        }
     }
 
     const winterEl = document.getElementById("winterAlert");
