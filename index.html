@@ -5,19 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Smíšený les – Online stůl</title>
     <link rel="icon" type="image/x-icon" href="favicon.ico?v=2">
-    <link rel="stylesheet" href="style.css?v=15">
+    <link rel="stylesheet" href="style.css?v=14">
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 </head>
 <body>
 
-    <!-- Úvodní lobby -->
+   <!-- Úvodní lobby -->
     <div id="lobby" class="overlay">
         <div class="modal">
             <h1>🌲 Smíšený les</h1>
             <p>Virtuální stůl pro dva hráče</p>
-
+            
             <div class="form-group">
                 <label>Tvoje jméno:</label>
                 <input type="text" id="playerName" placeholder="Např. Jirka" value="Hráč 1">
@@ -54,7 +54,7 @@
                 <button id="joinBtn" class="btn secondary">Připojit se ke hře</button>
             </div>
 
-            <p class="lobby-credit">Vytvořeno s Gemini AI</p>
+            <p class="lobby-credit">Vytvořeno s Google Gemini AI</p>
         </div>
     </div>
 
@@ -121,7 +121,7 @@
         <!-- Tvoje ruka -->
         <section class="hand-zone">
             <div class="zone-header">
-                <span>Tvoje ruka (<span id="myHandCount">0</span>/10) – klikni pro výběr, přetáhni pro řazení, najeď myší / podrž prst pro lupu</span>
+                <span>Tvoje ruka (<span id="myHandCount">0</span>/10) – klikni pro výběr, najeď myší / podrž prst pro zvětšení</span>
             </div>
             <div id="myHand" class="cards-row hand-row"></div>
         </section>
@@ -146,6 +146,6 @@
     </div>
 
     <script src="scoring.js?v=4"></script>
-    <script src="game.js?v=25"></script>
+    <script src="game.js?v=24"></script>
 </body>
 </html>
