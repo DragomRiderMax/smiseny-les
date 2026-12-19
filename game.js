@@ -77,16 +77,21 @@ function formatCardLabel(filename, side = null) {
     return filename.replace(/\.png$/i, "");
 }
 
+function appendLogToState(state, text) {
+    if (!state || !text) return;
+    if (!Array.isArray(state.actionLog)) {
+        state.actionLog = state.lastAction ? [state.lastAction] : [];
+    }
+    state.actionLog.unshift(text);
+    if (state.actionLog.length > 12) {
+        state.actionLog.length = 12;
+    }
+    state.lastAction = text;
+}
+
 function pushActionLog(text) {
     if (!gameState || !text) return;
-    if (!Array.isArray(gameState.actionLog)) {
-        gameState.actionLog = gameState.lastAction ? [gameState.lastAction] : [];
-    }
-    gameState.actionLog.unshift(text);
-    if (gameState.actionLog.length > 12) {
-        gameState.actionLog.length = 12;
-    }
-    gameState.lastAction = text;
+    appendLogToState(gameState, text);
 }
 
 function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = false, includeCustom = false) {
@@ -177,34 +182,40 @@ function slotHasMistletoe(treeSlot) {
     return (treeSlot?.top || []).some(f => f.toLowerCase() === "p12.png");
 }
 
-function anyPlayerHasTree(file) {
-    if (!gameState) return false;
+function stateHasTree(state, file) {
+    if (!state) return false;
     const lower = file.toLowerCase();
-    const inP1 = (gameState.p1?.forest || []).some(s => (s.tree || "").toLowerCase() === lower && !slotHasMistletoe(s));
-    const inP2 = (gameState.p2?.forest || []).some(s => (s.tree || "").toLowerCase() === lower && !slotHasMistletoe(s));
+    const inP1 = (state.p1?.forest || []).some(s => (s.tree || "").toLowerCase() === lower && !slotHasMistletoe(s));
+    const inP2 = (state.p2?.forest || []).some(s => (s.tree || "").toLowerCase() === lower && !slotHasMistletoe(s));
     return inP1 || inP2;
 }
 
-function drawNonWinterCard(contextLabel = "Dobírání") {
-    while (gameState.deck.length > 0) {
-        const card = gameState.deck.pop();
+function anyPlayerHasTree(file) {
+    return stateHasTree(gameState, file);
+}
+
+function drawNonWinterFromState(state, contextLabel = "Dobírání", alerts = []) {
+    state.deck = Array.isArray(state.deck) ? state.deck : [];
+    state.winterCount = state.winterCount || 0;
+
+    while (state.deck.length > 0) {
+        const card = state.deck.pop();
         if (card === "zima x3.png") {
-            gameState.winterCount += 1;
-            if (gameState.winterCount >= 3) {
-                if (anyPlayerHasTree("p15.png") && !gameState.tannenbaumReshuffled) {
-                    gameState.tannenbaumReshuffled = true;
-                    gameState.winterCount = 2;
-                    gameState.deck.push("zima x3.png");
-                    shuffleArray(gameState.deck);
-                    pushActionLog("🎄 Oh Tannenbaum! 3. Zima se zamíchala zpět do balíčku.");
-                    alert("🎄 Oh Tannenbaum! 3. karta ZIMA se poprvé zamíchala zpět do balíčku. Hra pokračuje!");
+            state.winterCount += 1;
+            if (state.winterCount >= 3) {
+                if (stateHasTree(state, "p15.png") && !state.tannenbaumReshuffled) {
+                    state.tannenbaumReshuffled = true;
+                    state.winterCount = 2;
+                    state.deck.push("zima x3.png");
+                    shuffleArray(state.deck);
+                    appendLogToState(state, "🎄 Oh Tannenbaum! 3. Zima se zamíchala zpět do balíčku.");
+                    alerts.push("🎄 Oh Tannenbaum! 3. karta ZIMA se poprvé zamíchala zpět do balíčku. Hra pokračuje!");
                     continue;
                 }
-                pushActionLog("❄️ Vyšla 3. karta ZIMA – konec hry!");
+                appendLogToState(state, "❄️ Vyšla 3. karta ZIMA – konec hry!");
                 return { card: null, gameOver: true };
-            } else {
-                alert(`❄️ ${contextLabel}: vyšla karta ZIMA (${gameState.winterCount}/3)!`);
             }
+            alerts.push(`❄️ ${contextLabel}: vyšla karta ZIMA (${state.winterCount}/3)!`);
         } else {
             return { card, gameOver: false };
         }
@@ -212,38 +223,11 @@ function drawNonWinterCard(contextLabel = "Dobírání") {
     return { card: null, gameOver: false };
 }
 
-function triggerRedPandaEffect() {
-    if (!gameState.removedCards || gameState.removedCards.length < 10) {
-        alert(`🐼 Panda červená: potřebuje 10 odložených karet (zbývá jen ${gameState.removedCards?.length || 0}).`);
-        return;
-    }
-    const batch = gameState.removedCards.splice(0, 10);
-    gameState.deck.push(...batch);
-    pushActionLog(`${gameState[myRole].name}: Panda červená přidala 10 karet na balíček.`);
-    alert("🐼 Panda červená přidala 10 odložených karet na vršek dobíracího balíčku.");
-}
-
-function triggerV1PlayBonus(me, treeSlot, side) {
-    if (side !== "top") return false;
-    if (!gameState || gameState.winterCount >= 3) return false;
-    if (me.hand.length >= 10) {
-        alert("🐦 Ledňáček (v1): máš plnou ruku (max 10 karet), bonusové dobrání se neprovedlo.");
-        return false;
-    }
-    if (gameState.deck.length === 0) return false;
-
-    const res = drawNonWinterCard("Ledňáček (v1)");
-    if (res.gameOver) {
-        selectedHandIndex = null;
-        saveState();
-        alert("❄️ Při efektu Ledňáčka (v1) vyšla 3. karta ZIMA! Hra okamžitě končí, spočítejte body!");
-        return true;
-    }
-    if (res.card) {
-        me.hand.push(res.card);
-        pushActionLog(`${me.name}: Ledňáček (v1) dobral kartu z balíčku`);
-    }
-    return false;
+function drawNonWinterCard(contextLabel = "Dobírání") {
+    const alerts = [];
+    const res = drawNonWinterFromState(gameState, contextLabel, alerts);
+    alerts.forEach(msg => alert(msg));
+    return res;
 }
 
 function cardHasHoofed(file) {
@@ -324,55 +308,43 @@ function showLookoutModal(peeked, eligible, onFinish) {
     document.body.appendChild(modal);
 }
 
-function triggerLookoutEffect(me) {
-    const peeked = [];
-    for (let i = 0; i < 5; i++) {
-        const res = drawNonWinterCard("Lookout");
-        if (res.card) peeked.push(res.card);
-        if (res.gameOver) {
-            gameState.clearing.push(...peeked);
-            selectedHandIndex = null;
-            saveState();
-            alert("❄️ Při efektu Lookout vyšla 3. karta ZIMA! Hra okamžitě končí, spočítejte body!");
-            return;
-        }
-        if (!res.card) break;
-    }
+async function runLookoutResolution(chosen) {
+    if (!roomCode) return;
+    const role = myRole;
+    const alerts = [];
+    let errorMsg = null;
 
-    if (peeked.length === 0) {
-        pushActionLog(`${me.name} zasadil Lookout (balíček prázdný)`);
-        alert("🗼 Lookout: dobírací balíček je prázdný.");
-        selectedHandIndex = null;
-        saveState();
-        return;
-    }
+    const result = await db.ref("rooms/" + roomCode).transaction((curr) => {
+        if (!curr) return curr;
+        const pending = Array.isArray(curr.pendingLookout) ? curr.pendingLookout : [];
+        if (pending.length === 0) return curr;
 
-    const eligible = peeked.filter(cardHasHoofed);
-    if (eligible.length === 0) {
-        gameState.clearing.push(...peeked);
-        pushActionLog(`${me.name}: Lookout poslal ${peeked.length} karet na mýtinu`);
-        selectedHandIndex = null;
-        saveState();
-        alert(`🗼 Lookout: mezi ${peeked.length} kartami nebyl žádný kopytník – všechny šly na mýtinu.`);
-        return;
-    }
+        const player = curr[role];
+        if (!player) return curr;
+        player.hand = Array.isArray(player.hand) ? player.hand : [];
+        curr.clearing = Array.isArray(curr.clearing) ? curr.clearing : [];
 
-    showLookoutModal(peeked, eligible, (chosen) => {
-        if (chosen && me.hand.length < 10) {
-            me.hand.push(chosen);
-            const rest = peeked.filter((f, idx) => idx !== peeked.indexOf(chosen));
-            gameState.clearing.push(...rest);
-            pushActionLog(`${me.name}: Lookout vzal ${formatCardLabel(chosen)}`);
+        if (chosen && player.hand.length < 10) {
+            player.hand.push(chosen);
+            const idx = pending.indexOf(chosen);
+            const rest = pending.filter((_, i) => i !== idx);
+            curr.clearing.push(...rest);
+            appendLogToState(curr, `${player.name || role}: Lookout vzal ${formatCardLabel(chosen)}`);
         } else {
-            if (chosen && me.hand.length >= 10) {
-                alert("Máš plnou ruku (max 10 karet) – všechny karty jdou na mýtinu.");
+            if (chosen && player.hand.length >= 10) {
+                alerts.push("Máš plnou ruku (max 10 karet) – všechny karty jdou na mýtinu.");
             }
-            gameState.clearing.push(...peeked);
-            pushActionLog(`${me.name}: Lookout poslal ${peeked.length} karet na mýtinu`);
+            curr.clearing.push(...pending);
+            appendLogToState(curr, `${player.name || role}: Lookout poslal ${pending.length} karet na mýtinu`);
         }
-        selectedHandIndex = null;
-        saveState();
+
+        delete curr.pendingLookout;
+        return curr;
     });
+
+    alerts.forEach(msg => alert(msg));
+    if (errorMsg) alert(errorMsg);
+    if (result.committed) selectedHandIndex = null;
 }
 
 // ==========================================
@@ -383,6 +355,7 @@ let myRole = "p1";
 let gameState = null;
 let selectedHandIndex = null;
 let undoHistory = [];
+let isMutatingRoom = false;
 
 const lobbyEl = document.getElementById("lobby");
 const boardEl = document.getElementById("gameBoard");
@@ -399,9 +372,41 @@ let longPressTimer = null;
 let longPressActive = false;
 let suppressClickUntil = 0;
 
-function pushUndoState() {
-    if (!gameState) return;
-    undoHistory.push(JSON.parse(JSON.stringify(gameState)));
+function normalizeRoomState(data) {
+    const parsedLog = Array.isArray(data.actionLog)
+        ? data.actionLog
+        : (data.lastAction ? [data.lastAction] : []);
+    return {
+        includeAlps: data.includeAlps || false,
+        includeWoodlandEdge: data.includeWoodlandEdge || false,
+        includePromo: data.includePromo || false,
+        includeCustom: data.includeCustom || false,
+        winterCount: data.winterCount || 0,
+        tannenbaumReshuffled: data.tannenbaumReshuffled || false,
+        lastAction: parsedLog[0] || "Zatím žádný tah.",
+        actionLog: parsedLog,
+        deck: data.deck || [],
+        removedCards: data.removedCards || [],
+        clearing: data.clearing || [],
+        pendingLookout: Array.isArray(data.pendingLookout) ? data.pendingLookout : null,
+        p1: {
+            name: data.p1?.name || "Hráč 1",
+            hand: data.p1?.hand || [],
+            forest: data.p1?.forest || [],
+            cave: data.p1?.cave || 0
+        },
+        p2: {
+            name: data.p2?.name || "Hráč 2",
+            hand: data.p2?.hand || [],
+            forest: data.p2?.forest || [],
+            cave: data.p2?.cave || 0
+        }
+    };
+}
+
+function pushUndoState(snapshotState = gameState) {
+    if (!snapshotState) return;
+    undoHistory.push(JSON.parse(JSON.stringify(snapshotState)));
     if (undoHistory.length > 3) {
         undoHistory.shift();
     }
@@ -413,6 +418,66 @@ function updateUndoButton() {
     if (!undoBtn) return;
     undoBtn.textContent = `↩ Zpět (${undoHistory.length}/3)`;
     undoBtn.disabled = undoHistory.length === 0;
+}
+
+async function runRoomTransaction(mutator, { recordUndo = false } = {}) {
+    if (!roomCode || isMutatingRoom) return { committed: false };
+    isMutatingRoom = true;
+    const role = myRole;
+    const alerts = [];
+    let abortReason = null;
+    let beforeSnapshot = null;
+    let lookoutPeeked = null;
+
+    try {
+        const result = await db.ref("rooms/" + roomCode).transaction((curr) => {
+            if (!curr) return curr;
+            const next = JSON.parse(JSON.stringify(curr));
+            if (recordUndo && !beforeSnapshot) {
+                beforeSnapshot = JSON.parse(JSON.stringify(curr));
+            }
+            const ctx = {
+                role,
+                alerts,
+                abort: (msg) => {
+                    abortReason = msg || "Akci nelze provést.";
+                },
+                setLookoutPeeked: (cards) => {
+                    lookoutPeeked = cards;
+                }
+            };
+            const updated = mutator(next, ctx);
+            if (abortReason) return; // abort transakce
+            return updated || next;
+        });
+
+        alerts.forEach(msg => alert(msg));
+
+        if (abortReason) {
+            alert(abortReason);
+            return { committed: false, aborted: true };
+        }
+
+        if (result.committed) {
+            if (recordUndo && beforeSnapshot) {
+                pushUndoState(beforeSnapshot);
+            }
+            selectedHandIndex = null;
+            if (lookoutPeeked && lookoutPeeked.length > 0) {
+                const eligible = lookoutPeeked.filter(cardHasHoofed);
+                if (eligible.length === 0) {
+                    await runLookoutResolution(null);
+                } else {
+                    showLookoutModal(lookoutPeeked, eligible, (chosen) => {
+                        runLookoutResolution(chosen);
+                    });
+                }
+            }
+        }
+        return result;
+    } finally {
+        isMutatingRoom = false;
+    }
 }
 
 // ==========================================
@@ -712,39 +777,13 @@ function startListening() {
     db.ref("rooms/" + roomCode).on("value", (snapshot) => {
         const data = snapshot.val();
         if (!data) return;
-        const parsedLog = Array.isArray(data.actionLog)
-            ? data.actionLog
-            : (data.lastAction ? [data.lastAction] : []);
-        gameState = {
-            includeAlps: data.includeAlps || false,
-            includeWoodlandEdge: data.includeWoodlandEdge || false,
-            includePromo: data.includePromo || false,
-            includeCustom: data.includeCustom || false,
-            winterCount: data.winterCount || 0,
-            tannenbaumReshuffled: data.tannenbaumReshuffled || false,
-            lastAction: parsedLog[0] || "Zatím žádný tah.",
-            actionLog: parsedLog,
-            deck: data.deck || [],
-            removedCards: data.removedCards || [],
-            clearing: data.clearing || [],
-            p1: {
-                name: data.p1?.name || "Hráč 1",
-                hand: data.p1?.hand || [],
-                forest: data.p1?.forest || [],
-                cave: data.p1?.cave || 0
-            },
-            p2: {
-                name: data.p2?.name || "Hráč 2",
-                hand: data.p2?.hand || [],
-                forest: data.p2?.forest || [],
-                cave: data.p2?.cave || 0
-            }
-        };
+        gameState = normalizeRoomState(data);
         renderGame();
     });
 }
 
 function saveState() {
+    if (!roomCode || !gameState) return;
     db.ref("rooms/" + roomCode).set(gameState);
 }
 
@@ -819,13 +858,21 @@ function renderGame() {
         attachPreview(img, cardFile);
         img.addEventListener("click", (e) => {
             e.stopPropagation();
-            if (me.hand.length >= 10) return alert("Máš plnou ruku (max 10 karet)!");
-            pushUndoState();
-            const taken = gameState.clearing.splice(idx, 1)[0];
-            me.hand.push(taken);
-            pushActionLog(`${me.name} vzal z mýtiny ${formatCardLabel(taken)}`);
-            selectedHandIndex = null;
-            saveState();
+            runRoomTransaction((next, ctx) => {
+                const player = next[ctx.role];
+                player.hand = Array.isArray(player.hand) ? player.hand : [];
+                next.clearing = Array.isArray(next.clearing) ? next.clearing : [];
+
+                if (player.hand.length >= 10) return ctx.abort("Máš plnou ruku (max 10 karet)!");
+                if (idx < 0 || idx >= next.clearing.length || next.clearing[idx] !== cardFile) {
+                    return ctx.abort("Tuhle kartu už vzal někdo jiný.");
+                }
+
+                const [taken] = next.clearing.splice(idx, 1);
+                player.hand.push(taken);
+                appendLogToState(next, `${player.name} vzal z mýtiny ${formatCardLabel(taken)}`);
+                return next;
+            }, { recordUndo: true });
         });
         clearingEl.appendChild(img);
     });
@@ -863,7 +910,7 @@ function renderGame() {
     renderForest(document.getElementById("opponentForest"), opp.forest, false);
 }
 
-function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1) {
+function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1, treeIndex = -1) {
     const slotEl = document.createElement("div");
     slotEl.className = "tree-slot";
 
@@ -947,7 +994,8 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1)
     treeImg.style.top = `${padTop}px`;
     applyCardStyle(treeImg);
 
-    if (isMine && selectedHandIndex !== null) {
+    if (isMine && selectedHandIndex !== null && treeIndex >= 0) {
+        const handIdx = selectedHandIndex;
         const controls = document.createElement("div");
         controls.className = "attach-controls";
         controls.style.left = `${padLeft}px`;
@@ -961,29 +1009,57 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1)
         controls.querySelectorAll("button").forEach(btn => {
             btn.addEventListener("click", (e) => {
                 e.stopPropagation();
-                pushUndoState();
                 const side = btn.getAttribute("data-side");
-                const me = gameState[myRole];
-                const card = me.hand.splice(selectedHandIndex, 1)[0];
-                if (!treeSlot[side]) treeSlot[side] = [];
-                treeSlot[side].push(card);
+                runRoomTransaction((next, ctx) => {
+                    const player = next[ctx.role];
+                    player.hand = Array.isArray(player.hand) ? player.hand : [];
+                    player.forest = Array.isArray(player.forest) ? player.forest : [];
+                    const targetSlot = player.forest[treeIndex];
+                    if (!targetSlot) return ctx.abort("Strom už neexistuje.");
+                    if (handIdx < 0 || handIdx >= player.hand.length) return ctx.abort("Vybraná karta už není v ruce.");
 
-                const sideLabels = { top: "nahoru", bottom: "dolů", left: "vlevo", right: "vpravo" };
-                const cardName = formatCardLabel(card, side);
-                const treeName = formatCardLabel(treeSlot.tree);
-                pushActionLog(`${me.name} přiložil ${cardName} (${sideLabels[side] || side}) ke ${treeName}`);
+                    const [card] = player.hand.splice(handIdx, 1);
+                    if (!targetSlot[side]) targetSlot[side] = [];
+                    targetSlot[side].push(card);
 
-                if (card.toLowerCase() === "p5.png" && side === "right") {
-                    triggerRedPandaEffect();
-                }
+                    const sideLabels = { top: "nahoru", bottom: "dolů", left: "vlevo", right: "vpravo" };
+                    const cardName = formatCardLabel(card, side);
+                    const treeName = formatCardLabel(targetSlot.tree);
+                    appendLogToState(next, `${player.name} přiložil ${cardName} (${sideLabels[side] || side}) ke ${treeName}`);
 
-                if (card.toLowerCase() === "v1.png") {
-                    const ended = triggerV1PlayBonus(me, treeSlot, side);
-                    if (ended) return;
-                }
+                    const lowerCard = card.toLowerCase();
+                    if (lowerCard === "p5.png" && side === "right") {
+                        next.removedCards = Array.isArray(next.removedCards) ? next.removedCards : [];
+                        next.deck = Array.isArray(next.deck) ? next.deck : [];
+                        if (next.removedCards.length < 10) {
+                            ctx.alerts.push(`🐼 Panda červená: potřebuje 10 odložených karet (zbývá jen ${next.removedCards.length}).`);
+                        } else {
+                            const batch = next.removedCards.splice(0, 10);
+                            next.deck.push(...batch);
+                            appendLogToState(next, `${player.name}: Panda červená přidala 10 karet na balíček.`);
+                            ctx.alerts.push("🐼 Panda červená přidala 10 odložených karet na vršek dobíracího balíčku.");
+                        }
+                    }
 
-                selectedHandIndex = null;
-                saveState();
+                    if (lowerCard === "v1.png" && side === "top") {
+                        if ((next.winterCount || 0) >= 3) {
+                            return next;
+                        }
+                        if (player.hand.length >= 10) {
+                            ctx.alerts.push("🐦 Ledňáček (v1): máš plnou ruku (max 10 karet), bonusové dobrání se neprovedlo.");
+                        } else if ((next.deck || []).length > 0) {
+                            const res = drawNonWinterFromState(next, "Ledňáček (v1)", ctx.alerts);
+                            if (res.gameOver) {
+                                ctx.alerts.push("❄️ Při efektu Ledňáčka (v1) vyšla 3. karta ZIMA! Hra okamžitě končí, spočítejte body!");
+                            } else if (res.card) {
+                                player.hand.push(res.card);
+                                appendLogToState(next, `${player.name}: Ledňáček (v1) dobral kartu z balíčku`);
+                            }
+                        }
+                    }
+
+                    return next;
+                }, { recordUndo: true });
             });
         });
         slotEl.appendChild(controls);
@@ -1000,8 +1076,8 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1)
 
 function renderForest(container, forestArray, isMine) {
     container.innerHTML = "";
-    forestArray.forEach((treeSlot) => {
-        const slotEl = buildTreeSlotElement(treeSlot, isMine, true);
+    forestArray.forEach((treeSlot, idx) => {
+        const slotEl = buildTreeSlotElement(treeSlot, isMine, true, 1, isMine ? idx : -1);
         container.appendChild(slotEl);
     });
 }
@@ -1011,120 +1087,167 @@ function renderForest(container, forestArray, isMine) {
 // ==========================================
 
 document.getElementById("undoBtn").addEventListener("click", () => {
-    if (undoHistory.length === 0) return;
-    const restoredLog = Array.isArray(gameState?.actionLog) ? [...gameState.actionLog] : [];
-    const actorName = gameState?.[myRole]?.name || "Hráč";
-    gameState = undoHistory.pop();
-    const undoMsg = `${actorName} vrátil poslední akci`;
-    restoredLog.unshift(undoMsg);
-    gameState.actionLog = restoredLog.slice(0, 12);
-    gameState.lastAction = undoMsg;
-    selectedHandIndex = null;
-    updateUndoButton();
-    saveState();
+    if (undoHistory.length === 0 || !gameState) return;
+    const prevSnapshot = undoHistory[undoHistory.length - 1];
+    const restoredLog = Array.isArray(gameState.actionLog) ? [...gameState.actionLog] : [];
+    const actorName = gameState[myRole]?.name || "Hráč";
+
+    runRoomTransaction(() => {
+        const restored = JSON.parse(JSON.stringify(prevSnapshot));
+        const undoMsg = `${actorName} vrátil poslední akci`;
+        restoredLog.unshift(undoMsg);
+        restored.actionLog = restoredLog.slice(0, 12);
+        restored.lastAction = undoMsg;
+        return restored;
+    }).then((res) => {
+        if (res.committed) {
+            undoHistory.pop();
+            updateUndoButton();
+        }
+    });
 });
 
 document.getElementById("drawDeck").addEventListener("click", () => {
-    if (!gameState || gameState.deck.length === 0) return alert("Balíček je prázdný!");
-    if (gameState.winterCount >= 3) return alert("Už přišla třetí Zima, hra skončila!");
-    const me = gameState[myRole];
-    if (me.hand.length >= 10) return alert("Máš plnou ruku (max 10 karet)!");
+    if (!gameState) return;
+    runRoomTransaction((next, ctx) => {
+        next.deck = Array.isArray(next.deck) ? next.deck : [];
+        if (next.deck.length === 0) return ctx.abort("Balíček je prázdný!");
+        if ((next.winterCount || 0) >= 3) return ctx.abort("Už přišla třetí Zima, hra skončila!");
 
-    pushUndoState();
+        const player = next[ctx.role];
+        player.hand = Array.isArray(player.hand) ? player.hand : [];
+        if (player.hand.length >= 10) return ctx.abort("Máš plnou ruku (max 10 karet)!");
 
-    const res = drawNonWinterCard("Dobírání");
-    if (res.gameOver) {
-        selectedHandIndex = null;
-        saveState();
-        alert("❄️ Vyšla 3. karta ZIMA! Hra okamžitě končí, spočítejte body!");
-        return;
-    }
-    if (res.card) {
-        me.hand.push(res.card);
-        pushActionLog(`${me.name} dobral z balíčku`);
-    }
-
-    selectedHandIndex = null;
-    saveState();
+        const res = drawNonWinterFromState(next, "Dobírání", ctx.alerts);
+        if (res.gameOver) {
+            ctx.alerts.push("❄️ Vyšla 3. karta ZIMA! Hra okamžitě končí, spočítejte body!");
+            return next;
+        }
+        if (res.card) {
+            player.hand.push(res.card);
+            appendLogToState(next, `${player.name} dobral z balíčku`);
+        }
+        return next;
+    }, { recordUndo: true });
 });
 
 document.getElementById("playTreeBtn").addEventListener("click", () => {
     if (selectedHandIndex === null) return;
-    const me = gameState[myRole];
-    const previewCard = me.hand[selectedHandIndex];
-    if (!previewCard || isSplitTreeCard(previewCard)) return;
+    const handIdx = selectedHandIndex;
 
-    pushUndoState();
-    const card = me.hand.splice(selectedHandIndex, 1)[0];
-    const isSplitCard = isSplitTreeCard(card);
-    const treeFile = isSplitCard ? "back.png" : card;
-    me.forest.push({ tree: treeFile, top: [], bottom: [], left: [], right: [] });
-    pushActionLog(`${me.name} zasadil strom ${formatCardLabel(card)}`);
-
-    const lowerCard = card.toLowerCase();
-    const shouldFlipToClearing = !isSplitCard && (PROMO_FLIP_TREES.has(lowerCard) || !isEdgeTreeCard(lowerCard));
-
-    if (shouldFlipToClearing && gameState.winterCount < 3) {
-        const res = drawNonWinterCard("Otáčení na mýtinu");
-        if (res.gameOver) {
-            selectedHandIndex = null;
-            saveState();
-            alert("❄️ Při otáčení karty na mýtinu vyšla 3. karta ZIMA! Hra okamžitě končí, spočítejte body!");
-            return;
+    runRoomTransaction((next, ctx) => {
+        const player = next[ctx.role];
+        player.hand = Array.isArray(player.hand) ? player.hand : [];
+        player.forest = Array.isArray(player.forest) ? player.forest : [];
+        const previewCard = player.hand[handIdx];
+        if (!previewCard || isSplitTreeCard(previewCard)) {
+            return ctx.abort("Tuto kartu nelze zasadit jako strom.");
         }
-        if (res.card) {
-            gameState.clearing.push(res.card);
+
+        const [card] = player.hand.splice(handIdx, 1);
+        const isSplitCard = isSplitTreeCard(card);
+        const treeFile = isSplitCard ? "back.png" : card;
+        player.forest.push({ tree: treeFile, top: [], bottom: [], left: [], right: [] });
+        appendLogToState(next, `${player.name} zasadil strom ${formatCardLabel(card)}`);
+
+        const lowerCard = card.toLowerCase();
+        const shouldFlipToClearing = !isSplitCard && (PROMO_FLIP_TREES.has(lowerCard) || !isEdgeTreeCard(lowerCard));
+
+        if (shouldFlipToClearing && (next.winterCount || 0) < 3) {
+            next.clearing = Array.isArray(next.clearing) ? next.clearing : [];
+            const res = drawNonWinterFromState(next, "Otáčení na mýtinu", ctx.alerts);
+            if (res.gameOver) {
+                ctx.alerts.push("❄️ Při otáčení karty na mýtinu vyšla 3. karta ZIMA! Hra okamžitě končí, spočítejte body!");
+                return next;
+            }
+            if (res.card) {
+                next.clearing.push(res.card);
+            }
         }
-    }
 
-    if (lowerCard === "p30.png" && gameState.winterCount < 3) {
-        triggerLookoutEffect(me);
-        return;
-    }
+        if (lowerCard === "p30.png" && (next.winterCount || 0) < 3) {
+            const peeked = [];
+            for (let i = 0; i < 5; i++) {
+                const res = drawNonWinterFromState(next, "Lookout", ctx.alerts);
+                if (res.card) peeked.push(res.card);
+                if (res.gameOver) {
+                    next.clearing = Array.isArray(next.clearing) ? next.clearing : [];
+                    next.clearing.push(...peeked);
+                    ctx.alerts.push("❄️ Při efektu Lookout vyšla 3. karta ZIMA! Hra okamžitě končí, spočítejte body!");
+                    return next;
+                }
+                if (!res.card) break;
+            }
+            if (peeked.length === 0) {
+                appendLogToState(next, `${player.name} zasadil Lookout (balíček prázdný)`);
+                ctx.alerts.push("🗼 Lookout: dobírací balíček je prázdný.");
+            } else {
+                next.pendingLookout = peeked;
+                ctx.setLookoutPeeked(peeked);
+            }
+        }
 
-    selectedHandIndex = null;
-    saveState();
+        return next;
+    }, { recordUndo: true });
 });
 
 document.getElementById("playSaplingBtn").addEventListener("click", () => {
     if (selectedHandIndex === null) return;
-    pushUndoState();
-    const me = gameState[myRole];
-    me.hand.splice(selectedHandIndex, 1);
-    me.forest.push({ tree: "back.png", top: [], bottom: [], left: [], right: [] });
-    pushActionLog(`${me.name} zasadil sazenici`);
-    selectedHandIndex = null;
-    saveState();
+    const handIdx = selectedHandIndex;
+
+    runRoomTransaction((next, ctx) => {
+        const player = next[ctx.role];
+        player.hand = Array.isArray(player.hand) ? player.hand : [];
+        player.forest = Array.isArray(player.forest) ? player.forest : [];
+        if (handIdx < 0 || handIdx >= player.hand.length) return ctx.abort("Vybraná karta už není v ruce.");
+
+        player.hand.splice(handIdx, 1);
+        player.forest.push({ tree: "back.png", top: [], bottom: [], left: [], right: [] });
+        appendLogToState(next, `${player.name} zasadil sazenici`);
+        return next;
+    }, { recordUndo: true });
 });
 
 document.getElementById("discardToClearingBtn").addEventListener("click", () => {
     if (selectedHandIndex === null) return;
-    pushUndoState();
-    const me = gameState[myRole];
-    const card = me.hand.splice(selectedHandIndex, 1)[0];
-    gameState.clearing.push(card);
-    pushActionLog(`${me.name} odhodil na mýtinu ${formatCardLabel(card)}`);
-    selectedHandIndex = null;
-    saveState();
+    const handIdx = selectedHandIndex;
+
+    runRoomTransaction((next, ctx) => {
+        const player = next[ctx.role];
+        player.hand = Array.isArray(player.hand) ? player.hand : [];
+        next.clearing = Array.isArray(next.clearing) ? next.clearing : [];
+        if (handIdx < 0 || handIdx >= player.hand.length) return ctx.abort("Vybraná karta už není v ruce.");
+
+        const [card] = player.hand.splice(handIdx, 1);
+        next.clearing.push(card);
+        appendLogToState(next, `${player.name} odhodil na mýtinu ${formatCardLabel(card)}`);
+        return next;
+    }, { recordUndo: true });
 });
 
 document.getElementById("addToCaveBtn").addEventListener("click", () => {
     if (selectedHandIndex === null) return;
-    pushUndoState();
-    const me = gameState[myRole];
-    me.hand.splice(selectedHandIndex, 1);
-    me.cave = (me.cave || 0) + 1;
-    pushActionLog(`${me.name} uložil kartu do jeskyně`);
-    selectedHandIndex = null;
-    saveState();
+    const handIdx = selectedHandIndex;
+
+    runRoomTransaction((next, ctx) => {
+        const player = next[ctx.role];
+        player.hand = Array.isArray(player.hand) ? player.hand : [];
+        if (handIdx < 0 || handIdx >= player.hand.length) return ctx.abort("Vybraná karta už není v ruce.");
+
+        player.hand.splice(handIdx, 1);
+        player.cave = (player.cave || 0) + 1;
+        appendLogToState(next, `${player.name} uložil kartu do jeskyně`);
+        return next;
+    }, { recordUndo: true });
 });
 
 document.getElementById("clearClearingBtn").addEventListener("click", () => {
     if (!gameState) return;
-    pushUndoState();
-    gameState.clearing = [];
-    pushActionLog(`${gameState[myRole].name} vymazal mýtinu`);
-    saveState();
+    runRoomTransaction((next, ctx) => {
+        next.clearing = [];
+        appendLogToState(next, `${next[ctx.role].name} vymazal mýtinu`);
+        return next;
+    }, { recordUndo: true });
 });
 
 document.getElementById("newGameBtn").addEventListener("click", () => {
@@ -1132,28 +1255,31 @@ document.getElementById("newGameBtn").addEventListener("click", () => {
     if (!confirm("Opravdu zamíchat všechny karty a rozdat znovu?")) return;
     undoHistory = [];
     updateUndoButton();
-    const initial = buildDeck(
-        gameState.includeAlps,
-        gameState.includeWoodlandEdge,
-        gameState.includePromo,
-        gameState.includeCustom
-    );
-    const resetMsg = `${gameState[myRole].name} spustil nové rozdání`;
-    gameState.winterCount = 0;
-    gameState.tannenbaumReshuffled = false;
-    gameState.deck = initial.deck;
-    gameState.removedCards = initial.removedCards;
-    gameState.clearing = [];
-    gameState.p1.hand = initial.p1Hand;
-    gameState.p1.forest = [];
-    gameState.p1.cave = 0;
-    gameState.p2.hand = initial.p2Hand;
-    gameState.p2.forest = [];
-    gameState.p2.cave = 0;
-    gameState.actionLog = [resetMsg];
-    gameState.lastAction = resetMsg;
-    selectedHandIndex = null;
-    saveState();
+
+    runRoomTransaction((next, ctx) => {
+        const initial = buildDeck(
+            next.includeAlps,
+            next.includeWoodlandEdge,
+            next.includePromo,
+            next.includeCustom
+        );
+        const resetMsg = `${next[ctx.role].name} spustil nové rozdání`;
+        next.winterCount = 0;
+        next.tannenbaumReshuffled = false;
+        next.deck = initial.deck;
+        next.removedCards = initial.removedCards;
+        next.clearing = [];
+        delete next.pendingLookout;
+        next.p1.hand = initial.p1Hand;
+        next.p1.forest = [];
+        next.p1.cave = 0;
+        next.p2.hand = initial.p2Hand;
+        next.p2.forest = [];
+        next.p2.cave = 0;
+        next.actionLog = [resetMsg];
+        next.lastAction = resetMsg;
+        return next;
+    });
 });
 
 // ==========================================
