@@ -1058,9 +1058,9 @@ document.getElementById("playSaplingBtn").addEventListener("click", () => {
     if (selectedHandIndex === null) return;
     pushUndoState();
     const me = gameState[myRole];
-    const card = me.hand.splice(selectedHandIndex, 1)[0];
+    me.hand.splice(selectedHandIndex, 1);
     me.forest.push({ tree: "back.png", top: [], bottom: [], left: [], right: [] });
-    pushActionLog(`${me.name} zasadil sazenici (${formatCardLabel(card)})`);
+    pushActionLog(`${me.name} zasadil sazenici`);
     selectedHandIndex = null;
     saveState();
 });
