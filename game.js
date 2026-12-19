@@ -139,11 +139,15 @@ function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = fals
 // ==========================================
 // 2B. SPECIÁLNÍ EFEKTY (OH TANNENBAUM, PANDA, LOOKOUT)
 // ==========================================
+function slotHasMistletoe(treeSlot) {
+    return (treeSlot?.top || []).some(f => f.toLowerCase() === "p12.png");
+}
+
 function anyPlayerHasTree(file) {
     if (!gameState) return false;
     const lower = file.toLowerCase();
-    const inP1 = (gameState.p1?.forest || []).some(s => (s.tree || "").toLowerCase() === lower);
-    const inP2 = (gameState.p2?.forest || []).some(s => (s.tree || "").toLowerCase() === lower);
+    const inP1 = (gameState.p1?.forest || []).some(s => (s.tree || "").toLowerCase() === lower && !slotHasMistletoe(s));
+    const inP2 = (gameState.p2?.forest || []).some(s => (s.tree || "").toLowerCase() === lower && !slotHasMistletoe(s));
     return inP1 || inP2;
 }
 
@@ -395,7 +399,8 @@ function showTreePreview(treeSlot, isMine, isTouch) {
     const positionClass = isMine ? "preview-top" : "preview-bottom";
 
     if (totalAttached === 0) {
-        showSingleCardPreview(treeSlot.tree, positionClass, isTouch);
+        const displayTree = slotHasMistletoe(treeSlot) ? "back.png" : treeSlot.tree;
+        showSingleCardPreview(displayTree, positionClass, isTouch);
         return;
     }
 
@@ -569,6 +574,8 @@ document.addEventListener("keydown", (e) => {
         btnId = "discardToClearingBtn";
     } else if (e.code === "Digit3" || e.code === "Numpad3" || key === "3" || key === "š") {
         btnId = "addToCaveBtn";
+    } else if (e.code === "Digit4" || e.code === "Numpad4" || key === "4" || key === "č") {
+        btnId = "playSaplingBtn";
     }
 
     if (!btnId) return;
@@ -743,6 +750,8 @@ function renderGame() {
 
     const hasSel = selectedHandIndex !== null && me.hand[selectedHandIndex] !== undefined;
     document.getElementById("playTreeBtn").disabled = !hasSel;
+    const playSaplingBtn = document.getElementById("playSaplingBtn");
+    if (playSaplingBtn) playSaplingBtn.disabled = !hasSel;
     document.getElementById("discardToClearingBtn").disabled = !hasSel;
     document.getElementById("addToCaveBtn").disabled = !hasSel;
     const myCaveEl = document.getElementById("myCaveCount");
@@ -829,7 +838,8 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1)
     });
 
     const treeImg = document.createElement("img");
-    treeImg.src = `karty/${encodeURIComponent(treeSlot.tree)}`;
+    const displayTreeFile = slotHasMistletoe(treeSlot) ? "back.png" : treeSlot.tree;
+    treeImg.src = `karty/${encodeURIComponent(displayTreeFile)}`;
     treeImg.className = "card-img tree-center";
     treeImg.style.left = `${padLeft}px`;
     treeImg.style.top = `${padTop}px`;
@@ -951,6 +961,16 @@ document.getElementById("playTreeBtn").addEventListener("click", () => {
         return;
     }
 
+    selectedHandIndex = null;
+    saveState();
+});
+
+document.getElementById("playSaplingBtn").addEventListener("click", () => {
+    if (selectedHandIndex === null) return;
+    pushUndoState();
+    const me = gameState[myRole];
+    me.hand.splice(selectedHandIndex, 1);
+    me.forest.push({ tree: "back.png", top: [], bottom: [], left: [], right: [] });
     selectedHandIndex = null;
     saveState();
 });
