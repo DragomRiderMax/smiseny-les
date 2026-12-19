@@ -131,6 +131,32 @@ header {
     text-overflow: ellipsis;
 }
 
+/* Status protihráče */
+.opponent-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.status-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+}
+.status-online {
+    background: #48bb78;
+    box-shadow: 0 0 6px rgba(72, 187, 120, 0.8);
+}
+.status-idle {
+    background: #ecc94b;
+    box-shadow: 0 0 6px rgba(236, 201, 75, 0.8);
+}
+.status-offline {
+    background: #e53e3e;
+    box-shadow: 0 0 6px rgba(229, 62, 62, 0.7);
+}
+
 /* Zóny lesa */
 .forest-zone {
     flex: 1;
@@ -346,8 +372,9 @@ header {
     gap: 6px;
     align-items: center;
     overflow-x: auto;
+    overflow-y: hidden;
     flex: 1;
-    padding: 2px 0;
+    padding: 8px 0 2px;
 }
 
 /* Ruka hráče - vyšší, aby nebyl potřeba svislý scrollbar */
