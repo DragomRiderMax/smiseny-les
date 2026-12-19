@@ -83,6 +83,44 @@ function pushActionLog(text) {
     gameState.lastAction = text;
 }
 
+function normalizeClearingArray(rawClearing) {
+    if (!rawClearing) return [];
+    if (Array.isArray(rawClearing)) {
+        return rawClearing.map(v => (typeof v === "string" && v ? v : null));
+    }
+    if (typeof rawClearing === "object") {
+        const indices = Object.keys(rawClearing)
+            .map(k => Number(k))
+            .filter(n => Number.isInteger(n) && n >= 0);
+        const maxIdx = indices.length > 0 ? Math.max(...indices) : -1;
+        const arr = new Array(maxIdx + 1).fill(null);
+        for (const k of Object.keys(rawClearing)) {
+            const idx = Number(k);
+            const val = rawClearing[k];
+            if (Number.isInteger(idx) && idx >= 0 && typeof val === "string" && val) {
+                arr[idx] = val;
+            }
+        }
+        return arr;
+    }
+    return [];
+}
+
+function countClearingCards(clearingArr) {
+    return (clearingArr || []).filter(Boolean).length;
+}
+
+function placeCardOnClearing(cardFile) {
+    if (!gameState) return;
+    gameState.clearing = normalizeClearingArray(gameState.clearing);
+    const emptyIdx = gameState.clearing.findIndex(c => !c);
+    if (emptyIdx !== -1) {
+        gameState.clearing[emptyIdx] = cardFile;
+    } else {
+        gameState.clearing.push(cardFile);
+    }
+}
+
 function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = false) {
     let cards = [];
 
@@ -296,7 +334,7 @@ function triggerLookoutEffect(me) {
         const res = drawNonWinterCard("Lookout");
         if (res.card) peeked.push(res.card);
         if (res.gameOver) {
-            gameState.clearing.push(...peeked);
+            peeked.forEach(placeCardOnClearing);
             selectedHandIndex = null;
             saveState();
             alert("❄️ Při efektu Lookout vyšla 3. karta ZIMA! Hra okamžitě končí, spočítejte body!");
@@ -315,7 +353,7 @@ function triggerLookoutEffect(me) {
 
     const eligible = peeked.filter(cardHasHoofed);
     if (eligible.length === 0) {
-        gameState.clearing.push(...peeked);
+        peeked.forEach(placeCardOnClearing);
         pushActionLog(`${me.name}: Lookout poslal ${peeked.length} karet na mýtinu`);
         selectedHandIndex = null;
         saveState();
@@ -327,13 +365,13 @@ function triggerLookoutEffect(me) {
         if (chosen && me.hand.length < 10) {
             me.hand.push(chosen);
             const rest = peeked.filter((f, idx) => idx !== peeked.indexOf(chosen));
-            gameState.clearing.push(...rest);
+            rest.forEach(placeCardOnClearing);
             pushActionLog(`${me.name}: Lookout vzal ${formatCardLabel(chosen)}`);
         } else {
             if (chosen && me.hand.length >= 10) {
                 alert("Máš plnou ruku (max 10 karet) – všechny karty jdou na mýtinu.");
             }
-            gameState.clearing.push(...peeked);
+            peeked.forEach(placeCardOnClearing);
             pushActionLog(`${me.name}: Lookout poslal ${peeked.length} karet na mýtinu`);
         }
         selectedHandIndex = null;
@@ -358,12 +396,16 @@ const previewTreeContainer = document.getElementById("previewTreeContainer");
 const closePreviewBtn = document.getElementById("closePreviewBtn");
 
 const LONG_PRESS_MS = 450;
+const TOUCH_DRAG_HOLD_MS = 260;
 const MOVE_CANCEL_PX = 10;
+const MOUSE_DRAG_START_PX = 6;
 
 let previewLockedByTouch = false;
 let longPressTimer = null;
 let longPressActive = false;
 let suppressClickUntil = 0;
+let suppressHandClickUntil = 0;
+let handDragState = null;
 
 function pushUndoState() {
     if (!gameState) return;
@@ -402,6 +444,7 @@ function hidePreview() {
 }
 
 function showSingleCardPreview(filename, positionClass, isTouch) {
+    if (handDragState?.active) return;
     previewEl.classList.remove("preview-top", "preview-bottom");
     previewEl.classList.add(positionClass);
     previewEl.classList.toggle("touch-preview", !!isTouch);
@@ -466,6 +509,7 @@ function bindLongPress(el, onOpen) {
 
         longPressTimer = setTimeout(() => {
             longPressTimer = null;
+            if (handDragState?.active) return;
             longPressActive = true;
             previewLockedByTouch = true;
             onOpen();
@@ -496,7 +540,7 @@ function bindLongPress(el, onOpen) {
 
 function attachPreview(el, filename) {
     el.addEventListener("pointerenter", (e) => {
-        if (e.pointerType !== "mouse" || previewLockedByTouch) return;
+        if (e.pointerType !== "mouse" || previewLockedByTouch || handDragState?.active) return;
         showSingleCardPreview(filename, "preview-top", false);
     });
     el.addEventListener("pointerleave", (e) => {
@@ -609,6 +653,172 @@ document.addEventListener("keydown", (e) => {
     }
 });
 
+// ==========================================
+// 3B. PŘETAHOVÁNÍ KARET V RUCE (LOKÁLNĚ, BEZ FIREBASE)
+// ==========================================
+function clearHandDragVisuals(handEl) {
+    if (handEl) {
+        handEl.querySelectorAll(".card-img").forEach(el => {
+            el.classList.remove("dragging-source", "drag-shift-left", "drag-shift-right");
+        });
+    }
+    if (handDragState?.ghost) {
+        handDragState.ghost.remove();
+    }
+}
+
+function cancelHandDrag() {
+    if (!handDragState) return;
+    if (handDragState.holdTimer) clearTimeout(handDragState.holdTimer);
+    clearHandDragVisuals(handDragState.handEl);
+    handDragState = null;
+}
+
+function moveHandCard(fromIdx, toIdx) {
+    if (!gameState) return;
+    const me = gameState[myRole];
+    if (!me || !Array.isArray(me.hand)) return;
+    if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= me.hand.length || toIdx >= me.hand.length) return;
+
+    const [moved] = me.hand.splice(fromIdx, 1);
+    me.hand.splice(toIdx, 0, moved);
+
+    if (selectedHandIndex === fromIdx) {
+        selectedHandIndex = toIdx;
+    } else if (selectedHandIndex !== null) {
+        if (fromIdx < selectedHandIndex && toIdx >= selectedHandIndex) selectedHandIndex--;
+        else if (fromIdx > selectedHandIndex && toIdx <= selectedHandIndex) selectedHandIndex++;
+    }
+    renderGame();
+}
+
+function getHandDropIndex(handEl, clientX, fromIdx) {
+    const cards = [...handEl.querySelectorAll(".card-img")];
+    for (let i = 0; i < cards.length; i++) {
+        const rect = cards[i].getBoundingClientRect();
+        const midX = rect.left + rect.width / 2;
+        if (clientX < midX) {
+            return i > fromIdx ? i - 1 : i;
+        }
+    }
+    return Math.max(0, cards.length - 1);
+}
+
+function updateHandDragShift(handEl, fromIdx, dropIdx) {
+    const cards = [...handEl.querySelectorAll(".card-img")];
+    cards.forEach((el, i) => {
+        el.classList.remove("drag-shift-left", "drag-shift-right");
+        if (i === fromIdx) return;
+        if (fromIdx < dropIdx && i > fromIdx && i <= dropIdx) {
+            el.classList.add("drag-shift-left");
+        } else if (fromIdx > dropIdx && i >= dropIdx && i < fromIdx) {
+            el.classList.add("drag-shift-right");
+        }
+    });
+}
+
+function activateHandDrag(state, clientX, clientY) {
+    if (state.active) return;
+    state.active = true;
+    cancelLongPress();
+    hidePreview();
+
+    state.sourceImg.classList.add("dragging-source");
+
+    const rect = state.sourceImg.getBoundingClientRect();
+    const ghost = document.createElement("img");
+    ghost.src = state.sourceImg.src;
+    ghost.className = "card-img hand-drag-ghost";
+    ghost.style.width = `${rect.width || 76}px`;
+    ghost.style.height = `${rect.height || 110}px`;
+    ghost.style.left = `${clientX}px`;
+    ghost.style.top = `${clientY}px`;
+    document.body.appendChild(ghost);
+    state.ghost = ghost;
+
+    if (state.pointerType !== "mouse" && navigator.vibrate) {
+        navigator.vibrate(20);
+    }
+
+    const dropIdx = getHandDropIndex(state.handEl, clientX, state.fromIdx);
+    state.dropIdx = dropIdx;
+    updateHandDragShift(state.handEl, state.fromIdx, dropIdx);
+}
+
+function bindHandDrag(img, handEl, fromIdx, cardFile) {
+    img.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 && e.pointerType === "mouse") return;
+        if (previewLockedByTouch) return;
+
+        cancelHandDrag();
+
+        const state = {
+            pointerId: e.pointerId,
+            pointerType: e.pointerType,
+            fromIdx,
+            dropIdx: fromIdx,
+            cardFile,
+            startX: e.clientX,
+            startY: e.clientY,
+            handEl,
+            sourceImg: img,
+            ghost: null,
+            active: false,
+            holdTimer: null
+        };
+        handDragState = state;
+
+        if (e.pointerType !== "mouse") {
+            state.holdTimer = setTimeout(() => {
+                if (handDragState !== state) return;
+                activateHandDrag(state, state.startX, state.startY);
+            }, TOUCH_DRAG_HOLD_MS);
+        }
+    });
+}
+
+document.addEventListener("pointermove", (e) => {
+    if (!handDragState || e.pointerId !== handDragState.pointerId) return;
+    const state = handDragState;
+    const dist = Math.hypot(e.clientX - state.startX, e.clientY - state.startY);
+
+    if (!state.active) {
+        if (state.pointerType === "mouse" && dist >= MOUSE_DRAG_START_PX) {
+            activateHandDrag(state, e.clientX, e.clientY);
+        } else if (state.pointerType !== "mouse" && dist > MOVE_CANCEL_PX) {
+            cancelHandDrag();
+        }
+        return;
+    }
+
+    e.preventDefault();
+    if (state.ghost) {
+        state.ghost.style.left = `${e.clientX}px`;
+        state.ghost.style.top = `${e.clientY}px`;
+    }
+    const dropIdx = getHandDropIndex(state.handEl, e.clientX, state.fromIdx);
+    state.dropIdx = dropIdx;
+    updateHandDragShift(state.handEl, state.fromIdx, dropIdx);
+});
+
+const finishHandDrag = (e) => {
+    if (!handDragState || e.pointerId !== handDragState.pointerId) return;
+    const state = handDragState;
+    const wasActive = state.active;
+    const fromIdx = state.fromIdx;
+    const dropIdx = state.dropIdx;
+
+    cancelHandDrag();
+
+    if (wasActive) {
+        suppressHandClickUntil = Date.now() + 250;
+        moveHandCard(fromIdx, dropIdx);
+    }
+};
+
+document.addEventListener("pointerup", finishHandDrag);
+document.addEventListener("pointercancel", finishHandDrag);
+
 // Založit novou hru (hráč 1)
 document.getElementById("createBtn").addEventListener("click", () => {
     const name = document.getElementById("playerName").value.trim() || "Hráč 1";
@@ -689,7 +899,7 @@ function startListening() {
             actionLog: parsedLog,
             deck: data.deck || [],
             removedCards: data.removedCards || [],
-            clearing: data.clearing || [],
+            clearing: normalizeClearingArray(data.clearing),
             p1: {
                 name: data.p1?.name || "Hráč 1",
                 hand: data.p1?.hand || [],
@@ -766,7 +976,8 @@ function renderGame() {
 
     const clearingEl = document.getElementById("clearingCards");
     clearingEl.innerHTML = "";
-    const clearingLen = gameState.clearing.length;
+    const clearingArr = normalizeClearingArray(gameState.clearing);
+    const clearingLen = countClearingCards(clearingArr);
     document.getElementById("clearingCount").textContent = clearingLen;
     const clearingHeaderEl = document.getElementById("clearingHeader");
     const clearingFullNoteEl = document.getElementById("clearingFullNote");
@@ -774,7 +985,13 @@ function renderGame() {
     if (clearingHeaderEl) clearingHeaderEl.classList.toggle("clearing-full", isClearingFull);
     if (clearingFullNoteEl) clearingFullNoteEl.classList.toggle("hidden", !isClearingFull);
 
-    gameState.clearing.forEach((cardFile, idx) => {
+    clearingArr.forEach((cardFile, idx) => {
+        if (!cardFile) {
+            const slot = document.createElement("div");
+            slot.className = "card-slot clearing-empty-slot";
+            clearingEl.appendChild(slot);
+            return;
+        }
         const img = document.createElement("img");
         img.src = `karty/${encodeURIComponent(cardFile)}`;
         img.className = "card-img";
@@ -784,7 +1001,9 @@ function renderGame() {
             e.stopPropagation();
             if (me.hand.length >= 10) return alert("Máš plnou ruku (max 10 karet)!");
             pushUndoState();
-            const taken = gameState.clearing.splice(idx, 1)[0];
+            const taken = cardFile;
+            gameState.clearing = normalizeClearingArray(gameState.clearing);
+            gameState.clearing[idx] = null;
             me.hand.push(taken);
             pushActionLog(`${me.name} vzal z mýtiny ${formatCardLabel(taken)}`);
             selectedHandIndex = null;
@@ -801,8 +1020,10 @@ function renderGame() {
         img.src = `karty/${encodeURIComponent(cardFile)}`;
         img.className = "card-img" + (selectedHandIndex === idx ? " selected" : "");
         attachPreview(img, cardFile);
+        bindHandDrag(img, handEl, idx, cardFile);
         img.addEventListener("click", (e) => {
             e.stopPropagation();
+            if (Date.now() < suppressHandClickUntil) return;
             selectedHandIndex = (selectedHandIndex === idx) ? null : idx;
             renderGame();
         });
@@ -973,6 +1194,7 @@ document.getElementById("undoBtn").addEventListener("click", () => {
     const restoredLog = Array.isArray(gameState?.actionLog) ? [...gameState.actionLog] : [];
     const actorName = gameState?.[myRole]?.name || "Hráč";
     gameState = undoHistory.pop();
+    gameState.clearing = normalizeClearingArray(gameState.clearing);
     const undoMsg = `${actorName} vrátil poslední akci`;
     restoredLog.unshift(undoMsg);
     gameState.actionLog = restoredLog.slice(0, 12);
@@ -1031,7 +1253,7 @@ document.getElementById("playTreeBtn").addEventListener("click", () => {
             return;
         }
         if (res.card) {
-            gameState.clearing.push(res.card);
+            placeCardOnClearing(res.card);
         }
     }
 
@@ -1060,7 +1282,7 @@ document.getElementById("discardToClearingBtn").addEventListener("click", () => 
     pushUndoState();
     const me = gameState[myRole];
     const card = me.hand.splice(selectedHandIndex, 1)[0];
-    gameState.clearing.push(card);
+    placeCardOnClearing(card);
     pushActionLog(`${me.name} odhodil na mýtinu ${formatCardLabel(card)}`);
     selectedHandIndex = null;
     saveState();
