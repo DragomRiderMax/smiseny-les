@@ -1146,7 +1146,7 @@ function renderScoreModal() {
                 <div class="score-summary-row"><span>🦋 Horní karty</span><strong>${score.top}</strong></div>
                 <div class="score-summary-row"><span>🍄 Spodní karty</span><strong>${score.bottom}</strong></div>
                 <div class="score-summary-row"><span>🦊 Zvířata (vlevo/vpravo)</span><strong>${score.leftRight}</strong></div>
-                <div class="score-summary-row"><span>⛰️ Jeskyně</span><strong>${score.cave}</strong></div>
+                <div class="score-summary-row"><span>🍙 Jeskyně</span><strong>${score.cave}</strong></div>
                 <ul class="score-details-list">${detailsHtml}</ul>
             </div>
         `;
