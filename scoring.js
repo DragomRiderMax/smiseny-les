@@ -194,7 +194,7 @@ const CARD_DB = {
     "p25.png": {"split": "vertical", "left": {"name": "Rotkäppchen", "color": "červená"}, "right": {"name": "Velký, zlý vlk", "color": "tmavě modrá"}},
     "p26.png": {"split": "horizontal", "top": {"name": "Gibbon", "color": "tmavě modrá"}, "bottom": {"name": "Pitta", "color": "tmavě zelená"}},
     "p27.png": {"split": "horizontal", "top": {"name": "Spoonbill", "color": "červená"}, "bottom": {"name": "Aligátor", "color": "hnědá"}},
-    "p28.png": {"split": "horizontal", "top": {"name": "Brimstone", "color": "světle modrá"}, "bottom": {"name": "Marsh Cinquefoil", "color": "tmavě modrá"}},
+    "p28.png": {"split": "horizontal", "top": {"name": "Brimstone", "color": "světle modrá"}, "bottom": {"name": "Marsh Cinquefoil", "color": "modrý lísteček"}},
     "p29.png": {"split": "horizontal", "top": {"name": "Sojka Chocholatá", "color": "hnědá"}, "bottom": {"name": "Bobr", "color": "světle modrá"}},
     "p30.png": {"split": "full", "name": "Lookout", "color": null}
 };
