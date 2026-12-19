@@ -342,22 +342,13 @@ function triggerLookoutEffect(me) {
 }
 
 // ==========================================
-// 3. STAV HRY, HISTORIE (ZPĚT), PŘÍTOMNOST A SYNCHRONIZACE
+// 3. STAV HRY, HISTORIE (ZPĚT) A SYNCHRONIZACE
 // ==========================================
 let roomCode = "";
 let myRole = "p1";
 let gameState = null;
 let selectedHandIndex = null;
 let undoHistory = [];
-
-let presenceRef = null;
-let opponentPresenceRef = null;
-let opponentPresenceHandler = null;
-let connectedRef = null;
-let connectedHandler = null;
-let heartbeatTimer = null;
-let statusRefreshTimer = null;
-let opponentPresence = { online: false, lastSeen: 0 };
 
 const lobbyEl = document.getElementById("lobby");
 const boardEl = document.getElementById("gameBoard");
@@ -388,114 +379,6 @@ function updateUndoButton() {
     if (!undoBtn) return;
     undoBtn.textContent = `↩ Zpět (${undoHistory.length}/3)`;
     undoBtn.disabled = undoHistory.length === 0;
-}
-
-function renderOpponentStatus() {
-    const dot = document.getElementById("opponentStatusDot");
-    if (!dot) return;
-
-    dot.classList.remove("status-online", "status-idle", "status-offline");
-
-    const now = Date.now();
-    const idleMs = opponentPresence.lastSeen ? (now - opponentPresence.lastSeen) : Infinity;
-
-    if (!opponentPresence.online || !opponentPresence.lastSeen) {
-        dot.classList.add("status-offline");
-        dot.title = "Soupeř je odpojen";
-    } else if (idleMs > 60000) {
-        dot.classList.add("status-idle");
-        dot.title = `Soupeř je připojen, ale neaktivní (${Math.floor(idleMs / 1000)} s)`;
-    } else {
-        dot.classList.add("status-online");
-        dot.title = "Soupeř je připojen a aktivní";
-    }
-}
-
-function startPresenceTracking() {
-    stopPresenceTracking();
-    if (!roomCode || !myRole) return;
-
-    presenceRef = db.ref(`rooms/${roomCode}/presence/${myRole}`);
-    connectedRef = db.ref(".info/connected");
-
-    const writeActive = () => {
-        if (!presenceRef) return;
-        presenceRef.set({
-            online: true,
-            lastSeen: firebase.database.ServerValue.TIMESTAMP
-        }).catch(() => {});
-    };
-
-    connectedHandler = (snap) => {
-        if (snap.val() === true && presenceRef) {
-            presenceRef.onDisconnect().set({
-                online: false,
-                lastSeen: firebase.database.ServerValue.TIMESTAMP
-            }).catch(() => {});
-            writeActive();
-        }
-    };
-    connectedRef.on("value", connectedHandler);
-
-    const bumpActivity = () => {
-        if (document.visibilityState === "visible") writeActive();
-    };
-    window.addEventListener("pointerdown", bumpActivity, { passive: true });
-    window.addEventListener("keydown", bumpActivity, { passive: true });
-    boardEl._bumpActivity = bumpActivity;
-
-    heartbeatTimer = setInterval(bumpActivity, 15000);
-
-    const oppRole = myRole === "p1" ? "p2" : "p1";
-    opponentPresenceRef = db.ref(`rooms/${roomCode}/presence/${oppRole}`);
-    opponentPresenceHandler = (snap) => {
-        const val = snap.val() || {};
-        opponentPresence = {
-            online: !!val.online,
-            lastSeen: Number(val.lastSeen) || 0
-        };
-        renderOpponentStatus();
-    };
-    opponentPresenceRef.on("value", opponentPresenceHandler);
-
-    statusRefreshTimer = setInterval(renderOpponentStatus, 5000);
-    renderOpponentStatus();
-}
-
-function stopPresenceTracking() {
-    if (heartbeatTimer) clearInterval(heartbeatTimer);
-    if (statusRefreshTimer) clearInterval(statusRefreshTimer);
-    heartbeatTimer = null;
-    statusRefreshTimer = null;
-
-    if (boardEl?._bumpActivity) {
-        window.removeEventListener("pointerdown", boardEl._bumpActivity);
-        window.removeEventListener("keydown", boardEl._bumpActivity);
-        delete boardEl._bumpActivity;
-    }
-
-    if (connectedRef && connectedHandler) {
-        connectedRef.off("value", connectedHandler);
-    }
-    if (opponentPresenceRef && opponentPresenceHandler) {
-        opponentPresenceRef.off("value", opponentPresenceHandler);
-    }
-    connectedRef = null;
-    connectedHandler = null;
-    opponentPresenceRef = null;
-    opponentPresenceHandler = null;
-
-    if (presenceRef) {
-        presenceRef.set({
-            online: false,
-            lastSeen: firebase.database.ServerValue.TIMESTAMP
-        }).catch(() => {});
-        presenceRef.onDisconnect().cancel().catch(() => {});
-        presenceRef = null;
-    }
-
-    opponentPresence = { online: false, lastSeen: 0 };
-    renderOpponentStatus();
 }
 
 // ==========================================
@@ -641,13 +524,9 @@ function attachTreeEcosystemPreview(slotEl, treeSlot, isMine) {
         hidePreview();
     });
 
-    bindLongPress(elOrSlot(slotEl), () => {
+    bindLongPress(slotEl, () => {
         showTreePreview(treeSlot, isMine, true);
     });
-}
-
-function elOrSlot(el) {
-    return el;
 }
 
 if (closePreviewBtn) {
@@ -791,7 +670,6 @@ function enterGame() {
     boardEl.classList.remove("hidden");
     document.getElementById("displayRoom").textContent = roomCode;
     startListening();
-    startPresenceTracking();
 }
 
 function startListening() {
@@ -844,6 +722,10 @@ function renderGame() {
     const oppRole = myRole === "p1" ? "p2" : "p1";
     const opp = gameState[oppRole];
 
+    if (selectedHandIndex !== null && selectedHandIndex >= me.hand.length) {
+        selectedHandIndex = null;
+    }
+
     const lastActionBarEl = document.getElementById("lastActionBar");
     const lastActionEl = document.getElementById("lastActionText");
     if (lastActionBarEl && lastActionEl) {
@@ -857,10 +739,6 @@ function renderGame() {
         while (entries.length > 1 && lastActionBarEl.scrollWidth > lastActionBarEl.clientWidth) {
             entries.pop();
             lastActionEl.textContent = entries.join(" • ");
-        }
-
-        if (Array.isArray(gameState.actionLog) && gameState.actionLog.length > entries.length) {
-            gameState.actionLog = entries;
         }
     }
 
@@ -880,7 +758,6 @@ function renderGame() {
 
     document.getElementById("myNameDisplay").textContent = `Tvůj les (${me.name})`;
     document.getElementById("opponentName").textContent = opp.name;
-    renderOpponentStatus();
     document.getElementById("opponentHandCount").textContent = opp.hand.length;
     const oppCaveEl = document.getElementById("opponentCaveCount");
     if (oppCaveEl) oppCaveEl.textContent = opp.cave || 0;
@@ -903,7 +780,8 @@ function renderGame() {
         img.className = "card-img";
         img.title = "Klikni pro dobrání z mýtiny do ruky";
         attachPreview(img, cardFile);
-        img.addEventListener("click", () => {
+        img.addEventListener("click", (e) => {
+            e.stopPropagation();
             if (me.hand.length >= 10) return alert("Máš plnou ruku (max 10 karet)!");
             pushUndoState();
             const taken = gameState.clearing.splice(idx, 1)[0];
@@ -923,7 +801,8 @@ function renderGame() {
         img.src = `karty/${encodeURIComponent(cardFile)}`;
         img.className = "card-img" + (selectedHandIndex === idx ? " selected" : "");
         attachPreview(img, cardFile);
-        img.addEventListener("click", () => {
+        img.addEventListener("click", (e) => {
+            e.stopPropagation();
             selectedHandIndex = (selectedHandIndex === idx) ? null : idx;
             renderGame();
         });
@@ -1232,10 +1111,6 @@ document.getElementById("newGameBtn").addEventListener("click", () => {
     gameState.lastAction = resetMsg;
     selectedHandIndex = null;
     saveState();
-});
-
-window.addEventListener("pagehide", () => {
-    stopPresenceTracking();
 });
 
 // ==========================================
