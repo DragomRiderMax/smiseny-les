@@ -31,14 +31,20 @@ const PROMO_FLIP_TREES = new Set([
     "p30.png"
 ]);
 
+const CUSTOM_SPLIT_CARDS = new Set([
+    "v1.png"
+]);
+
 function isSplitTreeCard(filename) {
     if (!filename) return false;
+    const lower = filename.toLowerCase();
+    if (CUSTOM_SPLIT_CARDS.has(lower)) return true;
     if (/^[ca]\d+\.png$/i.test(filename)) return true;
 
     const edgeMatch = filename.match(/^b(\d+)\.png$/i);
     if (edgeMatch && Number(edgeMatch[1]) >= 13) return true;
 
-    if (/^p\d+\.png$/i.test(filename) && !PROMO_FULL_CARDS.has(filename.toLowerCase())) {
+    if (/^p\d+\.png$/i.test(filename) && !PROMO_FULL_CARDS.has(lower)) {
         return true;
     }
 
@@ -83,7 +89,7 @@ function pushActionLog(text) {
     gameState.lastAction = text;
 }
 
-function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = false) {
+function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = false, includeCustom = false) {
     let cards = [];
 
     // Základní hra - stromy
@@ -127,6 +133,11 @@ function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = fals
         }
     }
 
+    // Vlastní custom karty (přepínač z lobby)
+    if (includeCustom) {
+        cards.push("v1.png");
+    }
+
     // Zamíchání hlavního balíčku (Fisher-Yates)
     shuffleArray(cards);
 
@@ -160,7 +171,7 @@ function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = fals
 }
 
 // ==========================================
-// 2B. SPECIÁLNÍ EFEKTY (OH TANNENBAUM, PANDA, LOOKOUT)
+// 2B. SPECIÁLNÍ EFEKTY (OH TANNENBAUM, PANDA, LOOKOUT, V1)
 // ==========================================
 function slotHasMistletoe(treeSlot) {
     return (treeSlot?.top || []).some(f => f.toLowerCase() === "p12.png");
@@ -210,6 +221,29 @@ function triggerRedPandaEffect() {
     gameState.deck.push(...batch);
     pushActionLog(`${gameState[myRole].name}: Panda červená přidala 10 karet na balíček.`);
     alert("🐼 Panda červená přidala 10 odložených karet na vršek dobíracího balíčku.");
+}
+
+function triggerV1PlayBonus(me, treeSlot, side) {
+    if (side !== "top") return false;
+    if (!gameState || gameState.winterCount >= 3) return false;
+    if (me.hand.length >= 10) {
+        alert("🐦 Ledňáček (v1): máš plnou ruku (max 10 karet), bonusové dobrání se neprovedlo.");
+        return false;
+    }
+    if (gameState.deck.length === 0) return false;
+
+    const res = drawNonWinterCard("Ledňáček (v1)");
+    if (res.gameOver) {
+        selectedHandIndex = null;
+        saveState();
+        alert("❄️ Při efektu Ledňáčka (v1) vyšla 3. karta ZIMA! Hra okamžitě končí, spočítejte body!");
+        return true;
+    }
+    if (res.card) {
+        me.hand.push(res.card);
+        pushActionLog(`${me.name}: Ledňáček (v1) dobral kartu z balíčku`);
+    }
+    return false;
 }
 
 function cardHasHoofed(file) {
@@ -621,13 +655,15 @@ document.getElementById("createBtn").addEventListener("click", () => {
     const includeAlps = document.getElementById("includeAlps").checked;
     const includeWoodlandEdge = document.getElementById("includeWoodlandEdge")?.checked || false;
     const includePromo = document.getElementById("includePromo")?.checked || false;
-    const initial = buildDeck(includeAlps, includeWoodlandEdge, includePromo);
+    const includeCustom = document.getElementById("includeCustom")?.checked || false;
+    const initial = buildDeck(includeAlps, includeWoodlandEdge, includePromo, includeCustom);
 
     const startMsg = `${name} založil novou hru`;
     const newState = {
         includeAlps: includeAlps,
         includeWoodlandEdge: includeWoodlandEdge,
         includePromo: includePromo,
+        includeCustom: includeCustom,
         winterCount: 0,
         tannenbaumReshuffled: false,
         lastAction: startMsg,
@@ -683,6 +719,7 @@ function startListening() {
             includeAlps: data.includeAlps || false,
             includeWoodlandEdge: data.includeWoodlandEdge || false,
             includePromo: data.includePromo || false,
+            includeCustom: data.includeCustom || false,
             winterCount: data.winterCount || 0,
             tannenbaumReshuffled: data.tannenbaumReshuffled || false,
             lastAction: parsedLog[0] || "Zatím žádný tah.",
@@ -940,6 +977,11 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1)
                     triggerRedPandaEffect();
                 }
 
+                if (card.toLowerCase() === "v1.png") {
+                    const ended = triggerV1PlayBonus(me, treeSlot, side);
+                    if (ended) return;
+                }
+
                 selectedHandIndex = null;
                 saveState();
             });
@@ -1093,7 +1135,8 @@ document.getElementById("newGameBtn").addEventListener("click", () => {
     const initial = buildDeck(
         gameState.includeAlps,
         gameState.includeWoodlandEdge,
-        gameState.includePromo
+        gameState.includePromo,
+        gameState.includeCustom
     );
     const resetMsg = `${gameState[myRole].name} spustil nové rozdání`;
     gameState.winterCount = 0;
