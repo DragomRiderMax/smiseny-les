@@ -135,7 +135,6 @@ function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = fals
     const p2Hand = cards.splice(0, 6);
 
     // Pravidlo pro 2 hráče: odstranění karet před přimícháním Zimy
-    // Základ: 30 | jen Alpy: 55 | jen Pomezí: 45 | Alpy + Pomezí: 80 (Promo počty nemění)
     let removeCount = 30;
     if (includeAlps && includeWoodlandEdge) {
         removeCount = 80;
@@ -150,13 +149,11 @@ function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = fals
     }
 
     // Spodní třetina balíčku:
-    // 1. Vezmeme spodní třetinu a zamícháme do ní 2 karty Zima
     const thirdSize = Math.floor(cards.length / 3);
     const bottomThird = cards.splice(0, thirdSize);
     bottomThird.push("zima x3.png", "zima x3.png");
     shuffleArray(bottomThird);
 
-    // 2. Třetí kartu Zima dáme přesně na vršek spodní třetiny (za bottomThird)
     cards = [...bottomThird, "zima x3.png", ...cards];
 
     return { deck: cards, p1Hand, p2Hand, removedCards };
@@ -177,8 +174,6 @@ function anyPlayerHasTree(file) {
     return inP1 || inP2;
 }
 
-// Vytáhne z balíčku další nezimní kartu; řeší 3. zimu vč. Oh Tannenbaum (p15.png)
-// Vrací { card: string|null, gameOver: boolean }
 function drawNonWinterCard(contextLabel = "Dobírání") {
     while (gameState.deck.length > 0) {
         const card = gameState.deck.pop();
@@ -206,20 +201,17 @@ function drawNonWinterCard(contextLabel = "Dobírání") {
     return { card: null, gameOver: false };
 }
 
-// Panda červená (p5.png, pravý slot) – vždy přidá 10 odložených karet na vršek balíčku
 function triggerRedPandaEffect() {
     if (!gameState.removedCards || gameState.removedCards.length < 10) {
         alert(`🐼 Panda červená: potřebuje 10 odložených karet (zbývá jen ${gameState.removedCards?.length || 0}).`);
         return;
     }
     const batch = gameState.removedCards.splice(0, 10);
-    // drawDeck() bere přes pop(), takže vršek balíčku je konec pole deck
     gameState.deck.push(...batch);
     pushActionLog(`${gameState[myRole].name}: Panda červená přidala 10 karet na balíček.`);
     alert("🐼 Panda červená přidala 10 odložených karet na vršek dobíracího balíčku.");
 }
 
-// Kontrola, zda karta (jakákoliv její strana) obsahuje kopytníka
 function cardHasHoofed(file) {
     if (typeof CARD_DB === "undefined" || typeof HOOFED_NAMES === "undefined") return false;
     const info = CARD_DB[file];
@@ -233,7 +225,6 @@ function cardHasHoofed(file) {
     return names.some(n => HOOFED_NAMES.includes(n));
 }
 
-// Modál pro výběr kopytníka u Lookoutu (bez nutnosti upravovat HTML)
 function showLookoutModal(peeked, eligible, onFinish) {
     const existing = document.getElementById("lookoutModal");
     if (existing) existing.remove();
@@ -299,7 +290,6 @@ function showLookoutModal(peeked, eligible, onFinish) {
     document.body.appendChild(modal);
 }
 
-// Lookout (p30.png) – otočí až 5 vrchních karet balíčku
 function triggerLookoutEffect(me) {
     const peeked = [];
     for (let i = 0; i < 5; i++) {
@@ -352,13 +342,22 @@ function triggerLookoutEffect(me) {
 }
 
 // ==========================================
-// 3. STAV HRY, HISTORIE (ZPĚT) A SYNCHRONIZACE
+// 3. STAV HRY, HISTORIE (ZPĚT), PŘÍTOMNOST A SYNCHRONIZACE
 // ==========================================
 let roomCode = "";
 let myRole = "p1";
 let gameState = null;
 let selectedHandIndex = null;
-let undoHistory = []; // Paměť až 3 posledních kroků
+let undoHistory = [];
+
+let presenceRef = null;
+let opponentPresenceRef = null;
+let opponentPresenceHandler = null;
+let connectedRef = null;
+let connectedHandler = null;
+let heartbeatTimer = null;
+let statusRefreshTimer = null;
+let opponentPresence = { online: false, lastSeen: 0 };
 
 const lobbyEl = document.getElementById("lobby");
 const boardEl = document.getElementById("gameBoard");
@@ -389,6 +388,114 @@ function updateUndoButton() {
     if (!undoBtn) return;
     undoBtn.textContent = `↩ Zpět (${undoHistory.length}/3)`;
     undoBtn.disabled = undoHistory.length === 0;
+}
+
+function renderOpponentStatus() {
+    const dot = document.getElementById("opponentStatusDot");
+    if (!dot) return;
+
+    dot.classList.remove("status-online", "status-idle", "status-offline");
+
+    const now = Date.now();
+    const idleMs = opponentPresence.lastSeen ? (now - opponentPresence.lastSeen) : Infinity;
+
+    if (!opponentPresence.online || !opponentPresence.lastSeen) {
+        dot.classList.add("status-offline");
+        dot.title = "Soupeř je odpojen";
+    } else if (idleMs > 60000) {
+        dot.classList.add("status-idle");
+        dot.title = `Soupeř je připojen, ale neaktivní (${Math.floor(idleMs / 1000)} s)`;
+    } else {
+        dot.classList.add("status-online");
+        dot.title = "Soupeř je připojen a aktivní";
+    }
+}
+
+function startPresenceTracking() {
+    stopPresenceTracking();
+    if (!roomCode || !myRole) return;
+
+    presenceRef = db.ref(`rooms/${roomCode}/presence/${myRole}`);
+    connectedRef = db.ref(".info/connected");
+
+    const writeActive = () => {
+        if (!presenceRef) return;
+        presenceRef.set({
+            online: true,
+            lastSeen: firebase.database.ServerValue.TIMESTAMP
+        }).catch(() => {});
+    };
+
+    connectedHandler = (snap) => {
+        if (snap.val() === true && presenceRef) {
+            presenceRef.onDisconnect().set({
+                online: false,
+                lastSeen: firebase.database.ServerValue.TIMESTAMP
+            }).catch(() => {});
+            writeActive();
+        }
+    };
+    connectedRef.on("value", connectedHandler);
+
+    const bumpActivity = () => {
+        if (document.visibilityState === "visible") writeActive();
+    };
+    window.addEventListener("pointerdown", bumpActivity, { passive: true });
+    window.addEventListener("keydown", bumpActivity, { passive: true });
+    boardEl._bumpActivity = bumpActivity;
+
+    heartbeatTimer = setInterval(bumpActivity, 15000);
+
+    const oppRole = myRole === "p1" ? "p2" : "p1";
+    opponentPresenceRef = db.ref(`rooms/${roomCode}/presence/${oppRole}`);
+    opponentPresenceHandler = (snap) => {
+        const val = snap.val() || {};
+        opponentPresence = {
+            online: !!val.online,
+            lastSeen: Number(val.lastSeen) || 0
+        };
+        renderOpponentStatus();
+    };
+    opponentPresenceRef.on("value", opponentPresenceHandler);
+
+    statusRefreshTimer = setInterval(renderOpponentStatus, 5000);
+    renderOpponentStatus();
+}
+
+function stopPresenceTracking() {
+    if (heartbeatTimer) clearInterval(heartbeatTimer);
+    if (statusRefreshTimer) clearInterval(statusRefreshTimer);
+    heartbeatTimer = null;
+    statusRefreshTimer = null;
+
+    if (boardEl?._bumpActivity) {
+        window.removeEventListener("pointerdown", boardEl._bumpActivity);
+        window.removeEventListener("keydown", boardEl._bumpActivity);
+        delete boardEl._bumpActivity;
+    }
+
+    if (connectedRef && connectedHandler) {
+        connectedRef.off("value", connectedHandler);
+    }
+    if (opponentPresenceRef && opponentPresenceHandler) {
+        opponentPresenceRef.off("value", opponentPresenceHandler);
+    }
+    connectedRef = null;
+    connectedHandler = null;
+    opponentPresenceRef = null;
+    opponentPresenceHandler = null;
+
+    if (presenceRef) {
+        presenceRef.set({
+            online: false,
+            lastSeen: firebase.database.ServerValue.TIMESTAMP
+        }).catch(() => {});
+        presenceRef.onDisconnect().cancel().catch(() => {});
+        presenceRef = null;
+    }
+
+    opponentPresence = { online: false, lastSeen: 0 };
+    renderOpponentStatus();
 }
 
 // ==========================================
@@ -534,9 +641,13 @@ function attachTreeEcosystemPreview(slotEl, treeSlot, isMine) {
         hidePreview();
     });
 
-    bindLongPress(slotEl, () => {
+    bindLongPress(elOrSlot(slotEl), () => {
         showTreePreview(treeSlot, isMine, true);
     });
+}
+
+function elOrSlot(el) {
+    return el;
 }
 
 if (closePreviewBtn) {
@@ -680,6 +791,7 @@ function enterGame() {
     boardEl.classList.remove("hidden");
     document.getElementById("displayRoom").textContent = roomCode;
     startListening();
+    startPresenceTracking();
 }
 
 function startListening() {
@@ -768,6 +880,7 @@ function renderGame() {
 
     document.getElementById("myNameDisplay").textContent = `Tvůj les (${me.name})`;
     document.getElementById("opponentName").textContent = opp.name;
+    renderOpponentStatus();
     document.getElementById("opponentHandCount").textContent = opp.hand.length;
     const oppCaveEl = document.getElementById("opponentCaveCount");
     if (oppCaveEl) oppCaveEl.textContent = opp.cave || 0;
@@ -944,7 +1057,6 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1)
                 const treeName = formatCardLabel(treeSlot.tree);
                 pushActionLog(`${me.name} přiložil ${cardName} (${sideLabels[side] || side}) ke ${treeName}`);
 
-                // Panda červená (p5.png) – musí být zahraná do pravého slotu
                 if (card.toLowerCase() === "p5.png" && side === "right") {
                     triggerRedPandaEffect();
                 }
@@ -1044,7 +1156,6 @@ document.getElementById("playTreeBtn").addEventListener("click", () => {
         }
     }
 
-    // Lookout (p30.png) – podívá se na 5 vrchních karet balíčku
     if (lowerCard === "p30.png" && gameState.winterCount < 3) {
         triggerLookoutEffect(me);
         return;
@@ -1121,6 +1232,10 @@ document.getElementById("newGameBtn").addEventListener("click", () => {
     gameState.lastAction = resetMsg;
     selectedHandIndex = null;
     saveState();
+});
+
+window.addEventListener("pagehide", () => {
+    stopPresenceTracking();
 });
 
 // ==========================================
