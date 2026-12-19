@@ -57,6 +57,20 @@ function shuffleArray(arr) {
     return arr;
 }
 
+function formatCardLabel(filename) {
+    if (!filename) return "karta";
+    if (filename === "back.png") return "sazenice";
+    if (typeof CARD_DB !== "undefined" && CARD_DB[filename]?.name) {
+        return CARD_DB[filename].name;
+    }
+    return filename.replace(/\.png$/i, "");
+}
+
+function setLastAction(text) {
+    if (!gameState) return;
+    gameState.lastAction = text;
+}
+
 function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = false) {
     let cards = [];
 
@@ -164,9 +178,11 @@ function drawNonWinterCard(contextLabel = "Dobírání") {
                     gameState.winterCount = 2;
                     gameState.deck.push("zima x3.png");
                     shuffleArray(gameState.deck);
+                    setLastAction("🎄 Oh Tannenbaum! 3. Zima se zamíchala zpět do balíčku.");
                     alert("🎄 Oh Tannenbaum! 3. karta ZIMA se poprvé zamíchala zpět do balíčku. Hra pokračuje!");
                     continue;
                 }
+                setLastAction("❄️ Vyšla 3. karta ZIMA – konec hry!");
                 return { card: null, gameOver: true };
             } else {
                 alert(`❄️ ${contextLabel}: vyšla karta ZIMA (${gameState.winterCount}/3)!`);
@@ -187,6 +203,7 @@ function triggerRedPandaEffect() {
     const batch = gameState.removedCards.splice(0, 10);
     // drawDeck() bere přes pop(), takže vršek balíčku je konec pole deck
     gameState.deck.push(...batch);
+    setLastAction(`${gameState[myRole].name}: Panda červená přidala 10 karet na balíček.`);
     alert("🐼 Panda červená přidala 10 odložených karet na vršek dobíracího balíčku.");
 }
 
@@ -287,6 +304,7 @@ function triggerLookoutEffect(me) {
     }
 
     if (peeked.length === 0) {
+        setLastAction(`${me.name}: zasadil Lookout (balíček prázdný).`);
         alert("🗼 Lookout: dobírací balíček je prázdný.");
         selectedHandIndex = null;
         saveState();
@@ -296,6 +314,7 @@ function triggerLookoutEffect(me) {
     const eligible = peeked.filter(cardHasHoofed);
     if (eligible.length === 0) {
         gameState.clearing.push(...peeked);
+        setLastAction(`${me.name}: Lookout poslal ${peeked.length} karet na mýtinu.`);
         selectedHandIndex = null;
         saveState();
         alert(`🗼 Lookout: mezi ${peeked.length} kartami nebyl žádný kopytník – všechny šly na mýtinu.`);
@@ -307,11 +326,13 @@ function triggerLookoutEffect(me) {
             me.hand.push(chosen);
             const rest = peeked.filter((f, idx) => idx !== peeked.indexOf(chosen));
             gameState.clearing.push(...rest);
+            setLastAction(`${me.name}: Lookout vzal ${formatCardLabel(chosen)} do ruky.`);
         } else {
             if (chosen && me.hand.length >= 10) {
                 alert("Máš plnou ruku (max 10 karet) – všechny karty jdou na mýtinu.");
             }
             gameState.clearing.push(...peeked);
+            setLastAction(`${me.name}: Lookout poslal ${peeked.length} karet na mýtinu.`);
         }
         selectedHandIndex = null;
         saveState();
@@ -606,6 +627,7 @@ document.getElementById("createBtn").addEventListener("click", () => {
         includePromo: includePromo,
         winterCount: 0,
         tannenbaumReshuffled: false,
+        lastAction: `${name} založil novou hru.`,
         deck: initial.deck,
         removedCards: initial.removedCards,
         clearing: [],
@@ -628,6 +650,7 @@ document.getElementById("joinBtn").addEventListener("click", () => {
     undoHistory = [];
     updateUndoButton();
     db.ref("rooms/" + roomCode + "/p2/name").set(name).then(() => {
+        db.ref("rooms/" + roomCode + "/lastAction").set(`${name} se připojil ke hře.`);
         enterGame();
     });
 });
@@ -649,6 +672,7 @@ function startListening() {
             includePromo: data.includePromo || false,
             winterCount: data.winterCount || 0,
             tannenbaumReshuffled: data.tannenbaumReshuffled || false,
+            lastAction: data.lastAction || "Zatím žádný tah.",
             deck: data.deck || [],
             removedCards: data.removedCards || [],
             clearing: data.clearing || [],
@@ -683,6 +707,11 @@ function renderGame() {
     const me = gameState[myRole];
     const oppRole = myRole === "p1" ? "p2" : "p1";
     const opp = gameState[oppRole];
+
+    const lastActionEl = document.getElementById("lastActionText");
+    if (lastActionEl) {
+        lastActionEl.textContent = gameState.lastAction || "Zatím žádný tah.";
+    }
 
     const winterEl = document.getElementById("winterAlert");
     if (gameState.winterCount > 0) {
@@ -727,6 +756,7 @@ function renderGame() {
             pushUndoState();
             const taken = gameState.clearing.splice(idx, 1)[0];
             me.hand.push(taken);
+            setLastAction(`${me.name} vzal z mýtiny: ${formatCardLabel(taken)}.`);
             selectedHandIndex = null;
             saveState();
         });
@@ -866,6 +896,9 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1)
                 if (!treeSlot[side]) treeSlot[side] = [];
                 treeSlot[side].push(card);
 
+                const sideLabels = { top: "nahoru", bottom: "dolů", left: "vlevo", right: "vpravo" };
+                setLastAction(`${me.name} přiložil ${formatCardLabel(card)} (${sideLabels[side] || side}) k ${formatCardLabel(treeSlot.tree)}.`);
+
                 // Panda červená (p5.png) – musí být zahraná do pravého slotu
                 if (card.toLowerCase() === "p5.png" && side === "right") {
                     triggerRedPandaEffect();
@@ -901,7 +934,9 @@ function renderForest(container, forestArray, isMine) {
 
 document.getElementById("undoBtn").addEventListener("click", () => {
     if (undoHistory.length === 0) return;
+    const prevAction = gameState?.lastAction;
     gameState = undoHistory.pop();
+    setLastAction(`${gameState[myRole].name} vrátil poslední akci (bylo: ${prevAction || "—"}).`);
     selectedHandIndex = null;
     updateUndoButton();
     saveState();
@@ -924,6 +959,7 @@ document.getElementById("drawDeck").addEventListener("click", () => {
     }
     if (res.card) {
         me.hand.push(res.card);
+        setLastAction(`${me.name} dobral kartu z balíčku.`);
     }
 
     selectedHandIndex = null;
@@ -938,6 +974,7 @@ document.getElementById("playTreeBtn").addEventListener("click", () => {
     const isSplitCard = isSplitTreeCard(card);
     const treeFile = isSplitCard ? "back.png" : card;
     me.forest.push({ tree: treeFile, top: [], bottom: [], left: [], right: [] });
+    setLastAction(`${me.name} zasadil strom: ${formatCardLabel(card)}.`);
 
     const lowerCard = card.toLowerCase();
     const shouldFlipToClearing = !isSplitCard && (PROMO_FLIP_TREES.has(lowerCard) || !isEdgeTreeCard(lowerCard));
@@ -969,8 +1006,9 @@ document.getElementById("playSaplingBtn").addEventListener("click", () => {
     if (selectedHandIndex === null) return;
     pushUndoState();
     const me = gameState[myRole];
-    me.hand.splice(selectedHandIndex, 1);
+    const card = me.hand.splice(selectedHandIndex, 1)[0];
     me.forest.push({ tree: "back.png", top: [], bottom: [], left: [], right: [] });
+    setLastAction(`${me.name} zasadil sazenici (místo ${formatCardLabel(card)}).`);
     selectedHandIndex = null;
     saveState();
 });
@@ -981,6 +1019,7 @@ document.getElementById("discardToClearingBtn").addEventListener("click", () => 
     const me = gameState[myRole];
     const card = me.hand.splice(selectedHandIndex, 1)[0];
     gameState.clearing.push(card);
+    setLastAction(`${me.name} odhodil na mýtinu: ${formatCardLabel(card)}.`);
     selectedHandIndex = null;
     saveState();
 });
@@ -989,8 +1028,9 @@ document.getElementById("addToCaveBtn").addEventListener("click", () => {
     if (selectedHandIndex === null) return;
     pushUndoState();
     const me = gameState[myRole];
-    me.hand.splice(selectedHandIndex, 1);
+    const card = me.hand.splice(selectedHandIndex, 1)[0];
     me.cave = (me.cave || 0) + 1;
+    setLastAction(`${me.name} uložil kartu do jeskyně (${me.cave}).`);
     selectedHandIndex = null;
     saveState();
 });
@@ -999,6 +1039,7 @@ document.getElementById("clearClearingBtn").addEventListener("click", () => {
     if (!gameState) return;
     pushUndoState();
     gameState.clearing = [];
+    setLastAction(`${gameState[myRole].name} vymazal mýtinu.`);
     saveState();
 });
 
@@ -1023,6 +1064,7 @@ document.getElementById("newGameBtn").addEventListener("click", () => {
     gameState.p2.hand = initial.p2Hand;
     gameState.p2.forest = [];
     gameState.p2.cave = 0;
+    setLastAction(`${gameState[myRole].name} spustil nové rozdání.`);
     selectedHandIndex = null;
     saveState();
 });
