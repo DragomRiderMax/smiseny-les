@@ -612,7 +612,9 @@ function calculateScore(myForest, myCave, oppForest) {
     const TREE_SPECIES_ALIAS = {
         "Bříza Pýřitá": "Bříza",
         "Dub cer": "Dub",
-        "Oh Tannenbaum": "Jedle"
+        "Oh Tannenbaum": "Jedle",
+        "Památná Lípa": "Lípa",
+        "Kanadský javor": "Javor"
     };
     const treeNamesSet = new Set(
         myRealTreesAndSeedlings
