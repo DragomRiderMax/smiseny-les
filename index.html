@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Smíšený les – Online stůl</title>
     <link rel="icon" type="image/x-icon" href="favicon.ico?v=2">
-    <link rel="stylesheet" href="style.css?v=13">
+    <link rel="stylesheet" href="style.css?v=14">
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
@@ -78,10 +78,7 @@
         <!-- Les soupeře -->
         <section class="forest-zone opponent-zone">
             <div class="zone-header">
-                <span class="opponent-title">
-                    <span id="opponentStatusDot" class="status-dot status-offline" title="Soupeř je odpojen"></span>
-                    <span id="opponentName">Soupeř</span>
-                </span>
+                <span id="opponentName">Soupeř</span>
                 <span>Karet v ruce: <strong id="opponentHandCount">0</strong> | V jeskyni: <strong id="opponentCaveCount">0</strong></span>
             </div>
             <div id="opponentForest" class="forest-grid"></div>
@@ -147,6 +144,6 @@
     </div>
 
     <script src="scoring.js?v=4"></script>
-    <script src="game.js?v=23"></script>
+    <script src="game.js?v=24"></script>
 </body>
 </html>
