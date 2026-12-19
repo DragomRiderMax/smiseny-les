@@ -6,604 +6,508 @@
 }
 
 body {
-    background: #1a241b;
-    color: #f0f4ef;
-    min-height: 100vh;
+    background-color: #1e2d24;
+    color: #f0f4f1;
+    height: 100vh;
+    overflow: hidden;
 }
 
 .hidden {
     display: none !important;
 }
 
-/* Lobby */
-.overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(10, 15, 11, 0.92);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 100;
-}
-
-.modal {
-    background: #253327;
-    border: 2px solid #4e6b52;
-    border-radius: 12px;
-    padding: 30px;
-    width: 100%;
-    max-width: 400px;
-    text-align: center;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-}
-
-.modal h1 {
-    margin-bottom: 6px;
-    font-size: 2rem;
-}
-
-.modal p {
-    color: #a9bca9;
-    margin-bottom: 20px;
-}
-
-.form-group {
-    text-align: left;
-    margin-bottom: 15px;
-}
-
-.form-group label {
-    display: block;
-    margin-bottom: 5px;
-    font-size: 0.9rem;
-    color: #cde0cf;
-}
-
-.form-group input[type="text"] {
-    width: 100%;
-    padding: 10px;
-    border-radius: 6px;
-    border: 1px solid #4e6b52;
-    background: #162017;
-    color: #fff;
-    font-size: 1rem;
-}
-
-.checkbox-group label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-}
-
-.buttons {
-    display: flex;
-    gap: 10px;
-    margin-top: 20px;
-}
-
 /* Tlačítka */
 .btn {
-    padding: 10px 16px;
+    padding: 8px 14px;
     border: none;
     border-radius: 6px;
     cursor: pointer;
     font-weight: 600;
     transition: 0.15s;
-    flex: 1;
 }
-
 .btn:disabled {
-    opacity: 0.45;
+    opacity: 0.4;
     cursor: not-allowed;
 }
+.btn.primary { background: #3b8c52; color: white; }
+.btn.primary:hover:not(:disabled) { background: #48a663; }
+.btn.secondary { background: #4a5d52; color: white; }
+.btn.secondary:hover:not(:disabled) { background: #5c7366; }
+#playSaplingBtn:not(:disabled) { background: #6d597a; color: #fff; }
+#playSaplingBtn:not(:disabled):hover { background: #826b91; }
+.btn.danger { background: #a83838; color: white; }
+.btn.danger:hover:not(:disabled) { background: #c44545; }
+.btn.small { padding: 5px 10px; font-size: 0.85rem; }
+.btn.tiny { padding: 3px 8px; font-size: 0.78rem; }
 
-.btn.primary {
-    background: #4e9f50;
+/* Lobby */
+.overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 25, 19, 0.92);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+}
+.modal {
+    background: #283b30;
+    padding: 28px;
+    border-radius: 12px;
+    width: 360px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    text-align: center;
+}
+.modal h1 { margin-bottom: 6px; font-size: 1.8rem; }
+.modal p { color: #b5c7bc; margin-bottom: 20px; font-size: 0.9rem; }
+.form-group { text-align: left; margin-bottom: 14px; }
+.form-group label { display: block; font-size: 0.85rem; margin-bottom: 4px; color: #cde0d4; }
+.form-group input[type="text"] {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid #486353;
+    background: #1a261f;
     color: white;
 }
+.checkbox-group label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.buttons { display: flex; gap: 10px; margin-top: 18px; }
+.buttons .btn { flex: 1; }
 
-.btn.primary:hover:not(:disabled) {
-    background: #5cb860;
-}
-
-.btn.secondary {
-    background: #3b6e8c;
-    color: white;
-}
-
-.btn.secondary:hover:not(:disabled) {
-    background: #4882a4;
-}
-
-#playSaplingBtn:not(:disabled) {
-    background: #6d597a;
-    color: #fff;
-}
-
-#playSaplingBtn:not(:disabled):hover {
-    background: #826b91;
-}
-
-.btn.danger {
-    background: #a8383b;
-    color: white;
-}
-
-.btn.small {
+/* Rozložení herní plochy */
+#gameBoard {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
     padding: 6px 12px;
-    font-size: 0.85rem;
-    flex: initial;
+    gap: 6px;
 }
 
-.btn.tiny {
-    padding: 4px 8px;
-    font-size: 0.78rem;
-    flex: initial;
-}
-
-/* Horní lišta */
 header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: #223024;
-    padding: 10px 20px;
-    border-bottom: 2px solid #3a523d;
-    flex-wrap: wrap;
-    gap: 10px;
+    background: #26382d;
+    padding: 6px 12px;
+    border-radius: 8px;
+    height: 38px;
+    flex-shrink: 0;
 }
-
 .controls {
     display: flex;
     gap: 8px;
     align-items: center;
 }
+.winter-badge {
+    background: #2b6cb0;
+    color: #ebf8ff;
+    padding: 3px 12px;
+    border-radius: 12px;
+    font-weight: bold;
+    font-size: 0.85rem;
+}
+.winter-badge.game-over {
+    background: #c53030;
+    animation: pulse 1.2s infinite;
+}
+.clearing-full {
+    color: #ff6b6b;
+    font-weight: 700;
+    animation: pulse 1.2s infinite;
+}
 
 /* Pevně jednořádkový log posledních akcí */
 .last-action-bar {
-    padding: 6px 20px;
-    font-size: 0.88rem;
+    background: #223329;
     color: #d6e5d7;
-    background: rgba(255, 255, 255, 0.06);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 4px 12px;
+    border-radius: 6px;
+    height: 26px;
+    line-height: 18px;
+    font-size: 0.8rem;
+    flex-shrink: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-/* Varování Zima */
-.winter-badge {
-    background: #2b6cb0;
-    color: #ebf8ff;
-    border: 1px solid #63b3ed;
-    padding: 5px 12px;
-    border-radius: 999px;
-    font-weight: 700;
-    font-size: 0.9rem;
-    letter-spacing: 0.3px;
-}
-
-.winter-badge.game-over {
-    background: #9b2c2c;
-    border-color: #feb2b2;
-    color: #fff5f5;
-}
-
 /* Zóny lesa */
 .forest-zone {
-    padding: 12px 20px;
-    border-bottom: 1px solid #2f4232;
+    flex: 1;
+    background: #24362b;
+    border-radius: 8px;
+    padding: 6px 10px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
 }
-
-.opponent-zone {
-    background: #182119;
-}
-
-.my-zone {
-    background: #1e2b20;
-}
-
 .zone-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 10px;
-    font-size: 0.95rem;
-    color: #c5d8c7;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.my-actions {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-}
-
-/* Mřížka stromů */
-.forest-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 28px;
-    min-height: 125px;
-    align-items: center;
-    padding: 18px 10px;
-}
-
-/* Ekosystém jednoho stromu */
-.tree-slot {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    font-size: 0.82rem;
+    color: #b7ccbf;
+    margin-bottom: 4px;
     flex-shrink: 0;
 }
+.my-actions { display: flex; gap: 6px; }
 
-.tree-slot .tree-center {
-    position: relative;
-    z-index: 10;
-}
-
-/* Karty kolem stromu */
-.tree-slot .side-top,
-.tree-slot .side-bottom,
-.tree-slot .side-left,
-.tree-slot .side-right {
-    position: absolute;
+/* Les se automaticky zalomí do dalších řádků */
+.forest-grid {
+    flex: 1;
     display: flex;
-    gap: 2px;
-    z-index: 5;
-}
-
-.tree-slot .side-top {
-    flex-direction: column-reverse;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 20px;
     align-items: center;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 8px 10px;
 }
 
-.tree-slot .side-top .card-img {
-    width: 68px;
-    height: 98px;
-    margin-bottom: -48px;
+/* Karty */
+.card-img,
+.tree-slot {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-user-drag: none;
 }
 
-.tree-slot .side-top .card-img:first-child {
-    margin-bottom: 0;
-}
-
-.tree-slot .side-bottom {
-    flex-direction: column;
-    align-items: center;
-}
-
-.tree-slot .side-bottom .card-img {
-    width: 68px;
-    height: 98px;
-    margin-top: -48px;
-}
-
-.tree-slot .side-bottom .card-img:first-child {
-    margin-top: 0;
-}
-
-.tree-slot .side-left {
-    flex-direction: row-reverse;
-    align-items: center;
-}
-
-.tree-slot .side-left .card-img {
-    width: 68px;
-    height: 98px;
-    margin-right: -34px;
-}
-
-.tree-slot .side-left .card-img:first-child {
-    margin-right: 0;
-}
-
-.tree-slot .side-right {
-    flex-direction: row;
-    align-items: center;
-}
-
-.tree-slot .side-right .card-img {
-    width: 68px;
-    height: 98px;
-    margin-left: -34px;
-}
-
-.tree-slot .side-right .card-img:first-child {
-    margin-left: 0;
-}
-
-.tree-slot .card-img {
+.card-img {
     width: 68px;
     height: 98px;
     border-radius: 5px;
     object-fit: cover;
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.65);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+    transition: transform 0.12s, box-shadow 0.12s;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+@media (hover: hover) {
+    .card-img:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 10px rgba(0,0,0,0.7);
+    }
+}
+.card-img.selected {
+    outline: 3px solid #f6e05e;
+    transform: translateY(-6px);
 }
 
-/* Tlačítka pro přikládání karet ke stromu */
+/* Ekosystém stromu - přesné pozicování vůči stromu */
+.tree-slot {
+    position: relative;
+    flex-shrink: 0;
+}
+.tree-center {
+    position: absolute;
+    z-index: 30;
+}
+
+/* Přiložené karty zastrčené přesně napůl pod strom i pod sebe navzájem */
+.side-top, .side-bottom, .side-left, .side-right {
+    position: absolute;
+    display: flex;
+    z-index: 10;
+}
+.side-top .card-img,
+.side-bottom .card-img,
+.side-left .card-img,
+.side-right .card-img {
+    position: relative;
+}
+
+.side-top {
+    flex-direction: column-reverse;
+}
+.side-top .card-img {
+    margin-bottom: -50px;
+}
+.side-top .card-img:first-child {
+    margin-bottom: 0;
+}
+
+.side-bottom {
+    flex-direction: column;
+}
+.side-bottom .card-img {
+    margin-top: -50px;
+}
+.side-bottom .card-img:first-child {
+    margin-top: 0;
+}
+
+.side-left {
+    flex-direction: row-reverse;
+}
+.side-left .card-img {
+    margin-right: -34px;
+}
+.side-left .card-img:first-child {
+    margin-right: 0;
+}
+
+.side-right {
+    flex-direction: row;
+}
+.side-right .card-img {
+    margin-left: -34px;
+}
+.side-right .card-img:first-child {
+    margin-left: 0;
+}
+
+/* Tlačítka pro zasunutí karty ke stromu - pevný střed bez uskakování */
 .attach-controls {
     position: absolute;
-    inset: 0;
-    z-index: 30;
+    width: 68px;
+    height: 98px;
+    z-index: 40;
     pointer-events: none;
 }
-
 .attach-controls button {
     position: absolute;
     pointer-events: auto;
-    width: 24px;
-    height: 24px;
+    background: rgba(246, 224, 94, 0.95);
+    color: #1a202c;
+    border: none;
     border-radius: 50%;
-    border: 1px solid #fff;
-    background: rgba(20, 30, 22, 0.92);
-    color: #fff;
-    font-size: 0.75rem;
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+    font-weight: bold;
     cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.6);
+    transition: background 0.12s, transform 0.12s;
 }
-
-.attach-controls button:hover {
-    background: #4e9f50;
-}
-
-.attach-controls .btn-top { top: -10px; left: 50%; transform: translateX(-50%); }
-.attach-controls .btn-bottom { bottom: -10px; left: 50%; transform: translateX(-50%); }
-.attach-controls .btn-left { left: -10px; top: 50%; transform: translateY(-50%); }
-.attach-controls .btn-right { right: -10px; top: 50%; transform: translateY(-50%); }
+.btn-top { top: -10px; left: 50%; transform: translateX(-50%); }
+.btn-top:hover { transform: translateX(-50%) scale(1.15); background: #fff; }
+.btn-bottom { bottom: -10px; left: 50%; transform: translateX(-50%); }
+.btn-bottom:hover { transform: translateX(-50%) scale(1.15); background: #fff; }
+.btn-left { left: -10px; top: 50%; transform: translateY(-50%); }
+.btn-left:hover { transform: translateY(-50%) scale(1.15); background: #fff; }
+.btn-right { right: -10px; top: 50%; transform: translateY(-50%); }
+.btn-right:hover { transform: translateY(-50%) scale(1.15); background: #fff; }
 
 /* Střed stolu */
 .center-table {
     display: flex;
-    gap: 25px;
-    padding: 15px 20px;
-    background: #151d16;
-    border-bottom: 2px solid #3a523d;
-    align-items: flex-start;
+    gap: 12px;
+    background: #2b4033;
+    padding: 6px 12px;
+    border-radius: 8px;
+    height: 126px;
+    flex-shrink: 0;
+    align-items: center;
 }
-
 .deck-area {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
-    min-width: 110px;
+    gap: 2px;
+    flex-shrink: 0;
 }
-
+.deck-area small { font-size: 0.72rem; color: #b7ccbf; }
 .card-slot.deck {
     position: relative;
-    width: 84px;
-    height: 122px;
+    width: 68px;
+    height: 98px;
     cursor: pointer;
-    border-radius: 7px;
-    overflow: hidden;
-    border: 2px solid #6b8e6e;
 }
-
 .card-slot.deck img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    border-radius: 5px;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.5);
 }
-
 .counter {
     position: absolute;
-    bottom: 5px;
-    right: 5px;
-    background: rgba(0, 0, 0, 0.8);
+    bottom: 4px;
+    right: 4px;
+    background: rgba(0,0,0,0.8);
     color: #fff;
-    padding: 2px 7px;
-    border-radius: 10px;
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     font-weight: bold;
+    padding: 1px 6px;
+    border-radius: 10px;
 }
 
 .clearing-area {
     flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-width: 0;
 }
-
-.clearing-full {
-    color: #ff8a80;
-    font-weight: 700;
-}
-
-/* Řady karet */
 .cards-row {
     display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    min-height: 125px;
+    gap: 6px;
     align-items: center;
+    overflow-x: auto;
+    flex: 1;
+    padding: 2px 0;
 }
 
-.card-img {
-    width: 84px;
-    height: 122px;
-    border-radius: 7px;
-    object-fit: cover;
-    cursor: pointer;
-    border: 2px solid transparent;
-    transition: transform 0.15s, border-color 0.15s;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
-}
-
-.card-img:hover {
-    transform: translateY(-4px);
-}
-
-.card-img.selected {
-    border-color: #ffd54f;
-    transform: translateY(-8px);
-    box-shadow: 0 0 14px rgba(255, 213, 79, 0.7);
-}
-
-/* Ruka hráče */
+/* Ruka hráče - vyšší, aby nebyl potřeba svislý scrollbar */
 .hand-zone {
-    padding: 15px 20px 25px;
-    background: #1b261d;
+    background: #26382d;
+    padding: 6px 12px;
+    border-radius: 8px;
+    height: 156px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
 }
-
+.hand-row {
+    overflow-y: hidden;
+    padding-top: 8px;
+}
 .hand-row .card-img {
-    width: 96px;
-    height: 138px;
+    width: 72px;
+    height: 104px;
 }
 
-/* Lupa (náhled karty nebo celého ekosystému stromu) */
+/* Lupa - dynamicky na opačné straně obrazovky (nahoře vs. dole) */
 #cardPreview {
     position: fixed;
-    right: 24px;
-    z-index: 200;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 90;
     pointer-events: none;
-    background: #131b14;
-    border: 2px solid #88b08c;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    max-height: calc(100vh - 70px);
+    background: rgba(15, 25, 19, 0.96);
+    padding: 12px 14px 14px;
     border-radius: 10px;
-    padding: 8px;
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85);
+    border: 2px solid #5c7d69;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.85);
 }
-
+#cardPreview.touch-preview {
+    pointer-events: auto;
+    cursor: pointer;
+}
+.preview-close-btn {
+    pointer-events: auto;
+    align-self: flex-end;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+}
 #cardPreview.preview-top {
-    top: 76px;
+    top: 46px;
     bottom: auto;
 }
-
 #cardPreview.preview-bottom {
-    bottom: 24px;
+    bottom: 16px;
     top: auto;
 }
-
-#cardPreview img {
-    display: block;
-    width: 280px;
+#cardPreview > img {
+    width: auto;
+    max-width: 276px;
+    max-height: calc(100vh - 125px);
     height: auto;
-    max-height: 78vh;
-    object-fit: contain;
     border-radius: 8px;
+    display: block;
 }
-
 #previewTreeContainer {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
 }
-
 #previewTreeContainer .tree-slot {
-    transform: none;
-    margin: 0;
+    flex-shrink: 0;
+    transform-origin: center center;
 }
 
-#previewTreeContainer .card-img:hover {
-    transform: none;
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
 }
 
-/* Dotyková lupa */
-.preview-close-btn {
-    display: none;
-}
-
-#cardPreview.touch-preview {
-    pointer-events: auto;
-    right: 50%;
-    left: auto;
-    transform: translateX(50%);
-    max-width: calc(100vw - 24px);
-    max-height: calc(100vh - 24px);
-    overflow: auto;
-    padding: 12px;
-}
-
-#cardPreview.touch-preview.preview-top,
-#cardPreview.touch-preview.preview-bottom {
-    top: 50%;
-    bottom: auto;
-    transform: translate(-50%, -50%);
-}
-
-#cardPreview.touch-preview .preview-close-btn {
-    display: block;
-    width: 100%;
-    margin-bottom: 10px;
-    padding: 8px 12px;
-    font-size: 0.95rem;
-}
-
-#cardPreview.touch-preview > img {
-    width: min(82vw, 360px);
-    max-height: 72vh;
-}
-
-/* Modální okno bodování */
+/* ==========================================
+   OKNO PRO VÝSLEDKY BODOVÁNÍ
+   ========================================== */
 .score-modal {
     position: fixed;
     inset: 0;
-    background: rgba(8, 12, 9, 0.86);
+    background: rgba(0, 0, 0, 0.72);
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 300;
-    padding: 20px;
+    z-index: 2000;
+    padding: 16px;
+}
+
+.score-modal.hidden {
+    display: none;
 }
 
 .score-modal-content {
-    background: #223024;
-    border: 2px solid #5d8262;
+    background: #1f2e22;
+    color: #f4f7f2;
+    border: 2px solid #4c7c52;
     border-radius: 12px;
-    width: 100%;
-    max-width: 860px;
-    max-height: 88vh;
+    width: min(820px, 95vw);
+    max-height: 85vh;
     overflow-y: auto;
-    padding: 22px;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
+    padding: 20px;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.55);
 }
 
 .score-modal-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 16px;
-    border-bottom: 1px solid #3a523d;
+    border-bottom: 1px solid #3a5a40;
     padding-bottom: 10px;
+    margin-bottom: 16px;
+}
+
+.score-modal-header h2 {
+    margin: 0;
+    font-size: 1.4rem;
 }
 
 .score-winner {
-    background: #172219;
-    border: 1px solid #4e9f50;
-    border-radius: 8px;
-    padding: 12px 16px;
-    font-size: 1.15rem;
-    font-weight: 700;
     text-align: center;
+    background: #2f5233;
+    border: 1px solid #6ba368;
+    border-radius: 8px;
+    padding: 10px;
     margin-bottom: 16px;
+    font-size: 1.15rem;
+    font-weight: bold;
 }
 
 .score-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
     gap: 16px;
 }
 
 .score-card {
-    background: #18231a;
-    border: 1px solid #39513c;
+    background: #263a2a;
+    border: 1px solid #3e6143;
     border-radius: 10px;
     padding: 14px;
 }
 
 .score-card h3 {
+    margin: 0 0 10px 0;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 10px;
-    font-size: 1.1rem;
+    border-bottom: 1px solid #3e6143;
+    padding-bottom: 6px;
 }
 
 .score-total {
-    color: #ffd54f;
+    color: #ffd166;
     font-size: 1.35rem;
 }
 
@@ -611,46 +515,17 @@ header {
     display: flex;
     justify-content: space-between;
     padding: 4px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    font-size: 0.92rem;
+    font-size: 0.95rem;
 }
 
 .score-details-list {
-    margin-top: 10px;
-    padding-left: 18px;
+    margin: 10px 0 0 0;
+    padding: 8px 0 0 18px;
+    border-top: 1px dashed #4a7050;
     font-size: 0.85rem;
-    color: #c5d8c7;
-    max-height: 220px;
-    overflow-y: auto;
+    color: #d6e4d2;
 }
 
 .score-details-list li {
-    margin-bottom: 4px;
-}
-
-@media (max-width: 768px) {
-    .center-table {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .deck-area {
-        flex-direction: row;
-        justify-content: flex-start;
-    }
-
-    .last-action-bar {
-        padding: 6px 12px;
-        font-size: 0.84rem;
-    }
-
-    .forest-grid {
-        gap: 20px;
-        padding: 16px 6px;
-    }
-
-    .hand-row .card-img {
-        width: 76px;
-        height: 110px;
-    }
+    margin-bottom: 3px;
 }
