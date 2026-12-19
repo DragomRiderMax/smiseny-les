@@ -196,7 +196,8 @@ const CARD_DB = {
     "p27.png": {"split": "horizontal", "top": {"name": "Spoonbill", "color": "červená"}, "bottom": {"name": "Aligátor", "color": "hnědá"}},
     "p28.png": {"split": "horizontal", "top": {"name": "Brimstone", "color": "světle modrá"}, "bottom": {"name": "Marsh Cinquefoil", "color": "modrý lísteček"}},
     "p29.png": {"split": "horizontal", "top": {"name": "Sojka Chocholatá", "color": "hnědá"}, "bottom": {"name": "Bobr", "color": "světle modrá"}},
-    "p30.png": {"split": "full", "name": "Lookout", "color": null}
+    "p30.png": {"split": "full", "name": "Lookout", "color": null},
+    "v1.png": {"split": "horizontal", "top": {"name": "Ledňáček", "color": "žlutá"}, "bottom": {"name": "Křižák", "color": "oranžová"}}
 };
 // ==========================================
 // DEFINICE IKON A KATEGORIÍ
@@ -229,6 +230,7 @@ const INSECT_NAMES = [
     "Tipuloidea",
     "Světluška Sayova",
     "Cikáda",
+    "Křižák",
     ...BUTTERFLY_NAMES
 ];
 
@@ -327,7 +329,8 @@ const BIRD_NAMES = [
     "Čáp černý",
     "Pitta",
     "Spoonbill",
-    "Sojka Chocholatá"
+    "Sojka Chocholatá",
+    "Ledňáček"
 ];
 
 const BAT_NAMES = [
@@ -628,9 +631,6 @@ function calculateScore(myForest, myCave, oppForest) {
         (slot.right || []).length > 0
     ).length;
 
-    // Informativní poznámka, pokud je někde Jmelí
-
-
     // ----------------------------
     // 1. STROMY (a keře = 0 b)
     // ----------------------------
@@ -834,6 +834,12 @@ function calculateScore(myForest, myCave, oppForest) {
     const sojkaChocholata = countByName(scorableTopCards, "Sojka Chocholatá");
     if (sojkaChocholata > 0) addDetail("top", `Sojka Chocholatá (×${sojkaChocholata}, 3 b/ks)`, sojkaChocholata * 3);
 
+    // Custom – horní
+    const lednacek = countByName(scorableTopCards, "Ledňáček");
+    if (lednacek > 0) {
+        addDetail("top", `Ledňáček (×${lednacek}, 3 b za ještěrku = ${lizardCount})`, lednacek * lizardCount * 3);
+    }
+
     // ----------------------------
     // 3. SPODNÍ KARTY
     // ----------------------------
@@ -964,6 +970,13 @@ function calculateScore(myForest, myCave, oppForest) {
 
     const bobr = countByName(scorableBottomCards, "Bobr");
     if (bobr > 0) addDetail("bottom", `Bobr (×${bobr}, 1 b/ks)`, bobr * 1);
+
+    // Custom – spodní
+    const krizak = countByName(scorableBottomCards, "Křižák");
+    if (krizak > 0) {
+        const caveCount = myCave || 0;
+        addDetail("bottom", `Křižák (×${krizak}, 2 b za kartu v jeskyni = ${caveCount})`, krizak * caveCount * 2);
+    }
 
     // ----------------------------
     // 4. LEVÉ A PRAVÉ KARTY (+ sada netopýrů vč. Draculy nahoře)
