@@ -571,11 +571,11 @@ document.addEventListener("keydown", (e) => {
     if (e.code === "Digit1" || e.code === "Numpad1" || key === "1" || key === "+") {
         btnId = "playTreeBtn";
     } else if (e.code === "Digit2" || e.code === "Numpad2" || key === "2" || key === "ě") {
-        btnId = "discardToClearingBtn";
-    } else if (e.code === "Digit3" || e.code === "Numpad3" || key === "3" || key === "š") {
-        btnId = "addToCaveBtn";
-    } else if (e.code === "Digit4" || e.code === "Numpad4" || key === "4" || key === "č") {
         btnId = "playSaplingBtn";
+    } else if (e.code === "Digit3" || e.code === "Numpad3" || key === "3" || key === "š") {
+        btnId = "discardToClearingBtn";
+    } else if (e.code === "Digit4" || e.code === "Numpad4" || key === "4" || key === "č") {
+        btnId = "addToCaveBtn";
     }
 
     if (!btnId) return;
