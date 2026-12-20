@@ -962,7 +962,7 @@ function renderGame() {
 
                 const [taken] = next.clearing.splice(idx, 1);
                 player.hand.push(taken);
-                appendLogToState(next, `${player.name} vzal z mýtiny ${formatCardLabel(taken)}`);
+                appendLogToState(next, `${player.name} vzal z mýtiny: ${formatCardLabel(taken)}`);
                 return next;
             }, { recordUndo: true });
         });
