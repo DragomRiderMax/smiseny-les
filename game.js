@@ -383,7 +383,10 @@ async function runLookoutResolution(chosen) {
 
     alerts.forEach(msg => alert(msg));
     if (errorMsg) alert(errorMsg);
-    if (result.committed) selectedHandIndex = null;
+    if (result.committed) {
+        selectedHandIndex = null;
+        localHandOrder = null;
+    }
 }
 
 // ==========================================
@@ -393,6 +396,7 @@ let roomCode = "";
 let myRole = "p1";
 let gameState = null;
 let selectedHandIndex = null;
+let localHandOrder = null; // lokální pořadí karet v ruce (synchronizuje se až při další akci)
 let undoHistory = [];
 let isMutatingRoom = false;
 
@@ -410,6 +414,34 @@ let previewLockedByTouch = false;
 let longPressTimer = null;
 let longPressActive = false;
 let suppressClickUntil = 0;
+
+function getMyHandView(player) {
+    const serverHand = Array.isArray(player?.hand) ? player.hand : [];
+    if (!Array.isArray(localHandOrder)) return serverHand;
+    if (localHandOrder.length !== serverHand.length) {
+        localHandOrder = null;
+        return serverHand;
+    }
+    const sortedLocal = [...localHandOrder].sort();
+    const sortedServer = [...serverHand].sort();
+    const sameSet = sortedLocal.every((val, i) => val === sortedServer[i]);
+    if (!sameSet) {
+        localHandOrder = null;
+        return serverHand;
+    }
+    return localHandOrder;
+}
+
+function applyLocalHandOrderToNext(next, role) {
+    const player = next?.[role];
+    if (!player || !Array.isArray(player.hand) || !Array.isArray(localHandOrder)) return;
+    if (localHandOrder.length !== player.hand.length) return;
+    const sortedLocal = [...localHandOrder].sort();
+    const sortedServer = [...player.hand].sort();
+    if (sortedLocal.every((val, i) => val === sortedServer[i])) {
+        player.hand = [...localHandOrder];
+    }
+}
 
 function normalizeRoomState(data) {
     const parsedLog = Array.isArray(data.actionLog)
@@ -459,7 +491,7 @@ function updateUndoButton() {
     undoBtn.disabled = undoHistory.length === 0;
 }
 
-async function runRoomTransaction(mutator, { recordUndo = false } = {}) {
+async function runRoomTransaction(mutator, { recordUndo = false, keepSelection = false } = {}) {
     if (!roomCode || isMutatingRoom) return { committed: false };
     isMutatingRoom = true;
     const role = myRole;
@@ -475,6 +507,7 @@ async function runRoomTransaction(mutator, { recordUndo = false } = {}) {
             if (recordUndo && !beforeSnapshot) {
                 beforeSnapshot = JSON.parse(JSON.stringify(curr));
             }
+            applyLocalHandOrderToNext(next, role);
             const ctx = {
                 role,
                 alerts,
@@ -501,7 +534,10 @@ async function runRoomTransaction(mutator, { recordUndo = false } = {}) {
             if (recordUndo && beforeSnapshot) {
                 pushUndoState(beforeSnapshot);
             }
-            selectedHandIndex = null;
+            localHandOrder = null;
+            if (!keepSelection) {
+                selectedHandIndex = null;
+            }
             if (lookoutPeeked && lookoutPeeked.length > 0) {
                 const eligible = lookoutPeeked.filter(cardHasHoofed);
                 if (eligible.length === 0) {
@@ -755,6 +791,7 @@ document.getElementById("createBtn").addEventListener("click", () => {
 
     myRole = "p1";
     undoHistory = [];
+    localHandOrder = null;
     updateUndoButton();
     const includeAlps = document.getElementById("includeAlps").checked;
     const includeWoodlandEdge = document.getElementById("includeWoodlandEdge")?.checked || false;
@@ -792,6 +829,7 @@ document.getElementById("joinBtn").addEventListener("click", () => {
 
     myRole = "p2";
     undoHistory = [];
+    localHandOrder = null;
     updateUndoButton();
     db.ref("rooms/" + roomCode + "/p2/name").set(name).then(() => {
         const joinMsg = `${name} se připojil ke hře`;
@@ -836,8 +874,9 @@ function renderGame() {
     const me = gameState[myRole];
     const oppRole = myRole === "p1" ? "p2" : "p1";
     const opp = gameState[oppRole];
+    const myHandView = getMyHandView(me);
 
-    if (selectedHandIndex !== null && selectedHandIndex >= me.hand.length) {
+    if (selectedHandIndex !== null && selectedHandIndex >= myHandView.length) {
         selectedHandIndex = null;
     }
 
@@ -918,8 +957,8 @@ function renderGame() {
 
     const handEl = document.getElementById("myHand");
     handEl.innerHTML = "";
-    document.getElementById("myHandCount").textContent = me.hand.length;
-    me.hand.forEach((cardFile, idx) => {
+    document.getElementById("myHandCount").textContent = myHandView.length;
+    myHandView.forEach((cardFile, idx) => {
         const img = document.createElement("img");
         img.src = `karty/${encodeURIComponent(cardFile)}`;
         img.className = "card-img" + (selectedHandIndex === idx ? " selected" : "");
@@ -932,8 +971,8 @@ function renderGame() {
         handEl.appendChild(img);
     });
 
-    const selectedCard = (selectedHandIndex !== null && me.hand[selectedHandIndex] !== undefined)
-        ? me.hand[selectedHandIndex]
+    const selectedCard = (selectedHandIndex !== null && myHandView[selectedHandIndex] !== undefined)
+        ? myHandView[selectedHandIndex]
         : null;
     const hasSel = selectedCard !== null;
     const canPlayAsTree = hasSel && !isSplitTreeCard(selectedCard);
@@ -942,6 +981,10 @@ function renderGame() {
     if (playSaplingBtn) playSaplingBtn.disabled = !hasSel;
     document.getElementById("discardToClearingBtn").disabled = !hasSel;
     document.getElementById("addToCaveBtn").disabled = !hasSel;
+    const moveHandLeftBtn = document.getElementById("moveHandLeftBtn");
+    const moveHandRightBtn = document.getElementById("moveHandRightBtn");
+    if (moveHandLeftBtn) moveHandLeftBtn.disabled = !(hasSel && selectedHandIndex > 0);
+    if (moveHandRightBtn) moveHandRightBtn.disabled = !(hasSel && selectedHandIndex < myHandView.length - 1);
     const myCaveEl = document.getElementById("myCaveCount");
     if (myCaveEl) myCaveEl.textContent = me.cave || 0;
 
@@ -1110,6 +1153,25 @@ function renderForest(container, forestArray, isMine) {
 // ==========================================
 // 5. AKČNÍ TLAČÍTKA
 // ==========================================
+
+function moveSelectedHandCard(delta) {
+    if (!gameState || selectedHandIndex === null) return;
+    const player = gameState[myRole];
+    if (!player) return;
+
+    const currentHand = [...getMyHandView(player)];
+    const fromIdx = selectedHandIndex;
+    const toIdx = fromIdx + delta;
+    if (fromIdx < 0 || toIdx < 0 || fromIdx >= currentHand.length || toIdx >= currentHand.length) return;
+
+    [currentHand[fromIdx], currentHand[toIdx]] = [currentHand[toIdx], currentHand[fromIdx]];
+    localHandOrder = currentHand;
+    selectedHandIndex = toIdx;
+    renderGame();
+}
+
+document.getElementById("moveHandLeftBtn")?.addEventListener("click", () => moveSelectedHandCard(-1));
+document.getElementById("moveHandRightBtn")?.addEventListener("click", () => moveSelectedHandCard(1));
 
 document.getElementById("undoBtn").addEventListener("click", () => {
     if (undoHistory.length === 0 || !gameState) return;
@@ -1285,6 +1347,7 @@ document.getElementById("newGameBtn").addEventListener("click", () => {
     if (!gameState) return;
     if (!confirm("Opravdu zamíchat všechny karty a rozdat znovu?")) return;
     undoHistory = [];
+    localHandOrder = null;
     updateUndoButton();
 
     runRoomTransaction((next, ctx) => {
