@@ -1,4 +1,7 @@
-* {
+/* Opravený univerzální reset (v původním CSS chyběla hvězdička *) */
+*,
+*::before,
+*::after {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
@@ -379,6 +382,7 @@ header {
 
 /* Ruka hráče - vyšší, aby nebyl potřeba svislý scrollbar */
 .hand-zone {
+    position: relative;
     background: #26382d;
     padding: 6px 12px;
     border-radius: 8px;
@@ -394,6 +398,16 @@ header {
 .hand-row .card-img {
     width: 72px;
     height: 104px;
+}
+
+/* Statický toolbar šipek v pravém horním rohu sekce ruky */
+.hand-move-toolbar {
+    position: absolute;
+    top: 6px;
+    right: 12px;
+    z-index: 35;
+    display: flex;
+    gap: 6px;
 }
 
 /* Šipky pro posouvání vybrané karty v ruce */
@@ -607,4 +621,14 @@ header {
     font-size: 0.78rem;
     color: #8fa698;
     text-align: center;
+}
+
+/* Odznaky barev Kaskádie (břidlicová / vínová) */
+.badge-slate {
+    background: #4e626d;
+    color: #eef4f7;
+}
+.badge-wine {
+    background: #5c1624;
+    color: #f9ecef;
 }
