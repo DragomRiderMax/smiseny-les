@@ -623,12 +623,3 @@ header {
     text-align: center;
 }
 
-/* Odznaky barev Kaskádie (břidlicová / vínová) */
-.badge-slate {
-    background: #4e626d;
-    color: #eef4f7;
-}
-.badge-wine {
-    background: #5c1624;
-    color: #f9ecef;
-}
