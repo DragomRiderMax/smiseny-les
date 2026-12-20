@@ -77,6 +77,45 @@ function formatCardLabel(filename, side = null) {
     return filename.replace(/\.png$/i, "");
 }
 
+const TREE_LOG_FORMS = {
+    "buk": { to: "k Buku", isShrub: false },
+    "bříza": { to: "k Bříze", isShrub: false },
+    "dub": { to: "k Dubu", isShrub: false },
+    "borovice": { to: "k Borovici", isShrub: false },
+    "javor": { to: "k Javoru", isShrub: false },
+    "kaštan": { to: "ke Kaštanu", isShrub: false },
+    "lípa": { to: "k Lípě", isShrub: false },
+    "jedle": { to: "k jedli", isShrub: false },
+    "modřín": { to: "k modřínu", isShrub: false },
+    "borovice limba": { to: "k Borovici limbě", isShrub: false },
+    "bříza pýřitá": { to: "k Bříze pýřité", isShrub: false },
+    "palma": { to: "k Palmě", isShrub: false },
+    "dub cer": { to: "k Dubu ceru", isShrub: false },
+    "oh tannenbaum": { to: "k Oh Tannenbaum", isShrub: false },
+    "památná lípa": { to: "k Památné lípě", isShrub: false },
+    "kanadský javor": { to: "ke Kanadskému javoru", isShrub: false },
+    "lookout": { to: "ke kartě Lookout", isShrub: false },
+    "bez": { to: "k Bezu", isShrub: true },
+    "líska": { to: "k Lísce", isShrub: true },
+    "trnka": { to: "k Trnce", isShrub: true },
+    "sazenice": { to: "k Sazenici", isShrub: false }
+};
+
+function getTreeLogMeta(filename) {
+    if (!filename || filename === "back.png") {
+        return { name: "Sazenice", to: "k Sazenici", isShrub: false };
+    }
+    const rawName = (typeof CARD_DB !== "undefined" && CARD_DB[filename]?.name)
+        ? CARD_DB[filename].name
+        : filename.replace(/\.png$/i, "");
+
+    const entry = TREE_LOG_FORMS[rawName.toLowerCase()];
+    if (entry) {
+        return { name: rawName, to: entry.to, isShrub: entry.isShrub };
+    }
+    return { name: rawName, to: `k ${rawName}`, isShrub: false };
+}
+
 function appendLogToState(state, text) {
     if (!state || !text) return;
     if (!Array.isArray(state.actionLog)) {
@@ -1024,8 +1063,8 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1,
 
                     const sideLabels = { top: "nahoru", bottom: "dolů", left: "vlevo", right: "vpravo" };
                     const cardName = formatCardLabel(card, side);
-                    const treeName = formatCardLabel(targetSlot.tree);
-                    appendLogToState(next, `${player.name} přiložil ${cardName} (${sideLabels[side] || side}) ke ${treeName}`);
+                    const treeMeta = getTreeLogMeta(targetSlot.tree);
+                    appendLogToState(next, `${player.name} přiložil ${cardName} (${sideLabels[side] || side}) ${treeMeta.to}`);
 
                     const lowerCard = card.toLowerCase();
                     if (lowerCard === "p5.png" && side === "right") {
@@ -1131,7 +1170,9 @@ document.getElementById("playTreeBtn").addEventListener("click", () => {
         const isSplitCard = isSplitTreeCard(card);
         const treeFile = isSplitCard ? "back.png" : card;
         player.forest.push({ tree: treeFile, top: [], bottom: [], left: [], right: [] });
-        appendLogToState(next, `${player.name} zasadil strom ${formatCardLabel(card)}`);
+        const treeMeta = getTreeLogMeta(card);
+        const kindLabel = treeMeta.isShrub ? "keř" : "strom";
+        appendLogToState(next, `${player.name} zasadil ${kindLabel} ${treeMeta.name}`);
 
         const lowerCard = card.toLowerCase();
         const shouldFlipToClearing = !isSplitCard && (PROMO_FLIP_TREES.has(lowerCard) || !isEdgeTreeCard(lowerCard));
