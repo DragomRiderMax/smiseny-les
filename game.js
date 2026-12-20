@@ -136,7 +136,6 @@ function pushActionLog(text) {
 function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = false, includeCustom = false) {
     let cards = [];
 
-    // Základní hra - stromy
     const baseTrees = [
         { file: "buk x10.png", count: 10 },
         { file: "briza x10.png", count: 10 },
@@ -151,45 +150,37 @@ function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = fals
         for (let i = 0; i < t.count; i++) cards.push(t.file);
     });
 
-    // Základní hra - dělené karty (c70 až c161)
     for (let i = 70; i <= 161; i++) {
         cards.push(`c${i}.png`);
     }
 
-    // Rozšíření Alpy (modřín + borovice L + a15 až a36)
     if (includeAlps) {
         for (let i = 0; i < 7; i++) cards.push("modrin x7.png");
         for (let i = 0; i < 7; i++) cards.push("borovice L x7.png");
         for (let i = 15; i <= 36; i++) cards.push(`a${i}.png`);
     }
 
-    // Rozšíření Pomezí / Woodland Edge (b1 až b36)
     if (includeWoodlandEdge) {
         for (let i = 1; i <= 36; i++) {
             cards.push(`b${i}.png`);
         }
     }
 
-    // Promo karty (p1 až p30)
     if (includePromo) {
         for (let i = 1; i <= 30; i++) {
             cards.push(`p${i}.png`);
         }
     }
 
-    // Vlastní custom karty (přepínač z lobby)
     if (includeCustom) {
         cards.push("v1.png");
     }
 
-    // Zamíchání hlavního balíčku (Fisher-Yates)
     shuffleArray(cards);
 
-    // Rozdání 6 karet každému hráči
     const p1Hand = cards.splice(0, 6);
     const p2Hand = cards.splice(0, 6);
 
-    // Pravidlo pro 2 hráče: odstranění karet před přimícháním Zimy
     let removeCount = 30;
     if (includeAlps && includeWoodlandEdge) {
         removeCount = 80;
@@ -203,7 +194,6 @@ function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = fals
         removedCards = cards.splice(0, removeCount);
     }
 
-    // Spodní třetina balíčku:
     const thirdSize = Math.floor(cards.length / 3);
     const bottomThird = cards.splice(0, thirdSize);
     bottomThird.push("zima x3.png", "zima x3.png");
@@ -396,7 +386,7 @@ let roomCode = "";
 let myRole = "p1";
 let gameState = null;
 let selectedHandIndex = null;
-let localHandOrder = null; // lokální pořadí karet v ruce (synchronizuje se až při další akci)
+let localHandOrder = null;
 let undoHistory = [];
 let isMutatingRoom = false;
 
@@ -519,7 +509,7 @@ async function runRoomTransaction(mutator, { recordUndo = false, keepSelection =
                 }
             };
             const updated = mutator(next, ctx);
-            if (abortReason) return; // abort transakce
+            if (abortReason) return;
             return updated || next;
         });
 
@@ -761,6 +751,17 @@ document.addEventListener("keydown", (e) => {
     if (scoreModal && !scoreModal.classList.contains("hidden")) return;
 
     if (!gameState || selectedHandIndex === null) return;
+
+    if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        moveSelectedHandCard(-1);
+        return;
+    }
+    if (e.key === "ArrowRight") {
+        e.preventDefault();
+        moveSelectedHandCard(1);
+        return;
+    }
 
     const key = e.key ? e.key.toLowerCase() : "";
     let btnId = null;
