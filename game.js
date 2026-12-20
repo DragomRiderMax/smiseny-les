@@ -1324,6 +1324,19 @@ document.getElementById("playSaplingBtn").addEventListener("click", () => {
         player.hand.splice(handIdx, 1);
         player.forest.push({ tree: "back.png", top: [], bottom: [], left: [], right: [] });
         appendLogToState(next, `${player.name} zasadil sazenici`);
+
+        if ((next.winterCount || 0) < 3) {
+            next.clearing = Array.isArray(next.clearing) ? next.clearing : [];
+            const res = drawNonWinterFromState(next, "Otáčení na mýtinu", ctx.alerts);
+            if (res.gameOver) {
+                ctx.alerts.push("❄️ Při otáčení karty na mýtinu vyšla 3. karta ZIMA! Hra okamžitě končí, spočítejte body!");
+                return next;
+            }
+            if (res.card) {
+                next.clearing.push(res.card);
+            }
+        }
+
         return next;
     }, { recordUndo: true });
 });
