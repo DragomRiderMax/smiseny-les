@@ -1064,7 +1064,10 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1,
                     const sideLabels = { top: "nahoru", bottom: "dolů", left: "vlevo", right: "vpravo" };
                     const cardName = formatCardLabel(card, side);
                     const treeMeta = getTreeLogMeta(targetSlot.tree);
-                    appendLogToState(next, `${player.name} přiložil ${cardName} (${sideLabels[side] || side}) ${treeMeta.to}`);
+                    appendLogToState(
+                        next,
+                        `${player.name} přiložil ${sideLabels[side] || side} ${treeMeta.to}: ${cardName}`
+                    );
 
                     const lowerCard = card.toLowerCase();
                     if (lowerCard === "p5.png" && side === "right") {
@@ -1170,11 +1173,15 @@ document.getElementById("playTreeBtn").addEventListener("click", () => {
         const isSplitCard = isSplitTreeCard(card);
         const treeFile = isSplitCard ? "back.png" : card;
         player.forest.push({ tree: treeFile, top: [], bottom: [], left: [], right: [] });
-        const treeMeta = getTreeLogMeta(card);
-        const kindLabel = treeMeta.isShrub ? "keř" : "strom";
-        appendLogToState(next, `${player.name} zasadil ${kindLabel} ${treeMeta.name}`);
 
         const lowerCard = card.toLowerCase();
+        const treeMeta = getTreeLogMeta(card);
+        const kindLabel = treeMeta.isShrub ? "keř" : "strom";
+        const plantMsg = lowerCard === "p30.png"
+            ? `${player.name} postavil Lookout`
+            : `${player.name} zasadil ${kindLabel} ${treeMeta.name}`;
+        appendLogToState(next, plantMsg);
+
         const shouldFlipToClearing = !isSplitCard && (PROMO_FLIP_TREES.has(lowerCard) || !isEdgeTreeCard(lowerCard));
 
         if (shouldFlipToClearing && (next.winterCount || 0) < 3) {
@@ -1203,7 +1210,7 @@ document.getElementById("playTreeBtn").addEventListener("click", () => {
                 if (!res.card) break;
             }
             if (peeked.length === 0) {
-                appendLogToState(next, `${player.name} zasadil Lookout (balíček prázdný)`);
+                appendLogToState(next, `${player.name} postavil Lookout (balíček prázdný)`);
                 ctx.alerts.push("🗼 Lookout: dobírací balíček je prázdný.");
             } else {
                 next.pendingLookout = peeked;
