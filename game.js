@@ -176,7 +176,7 @@ function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = fals
 }
 
 // ==========================================
-// 2B. SPECIÁLNÍ EFEKTY (OH TANNENBAUM, PANDA, LOOKOUT, V1)
+// 2B. SPECIÁLNÍ EFEKTY (OH TANNENBAUM, PANDA, LOOKOUT)
 // ==========================================
 function slotHasMistletoe(treeSlot) {
     return (treeSlot?.top || []).some(f => f.toLowerCase() === "p12.png");
@@ -1038,23 +1038,6 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1,
                             next.deck.push(...batch);
                             appendLogToState(next, `${player.name}: Panda červená přidala 10 karet na balíček.`);
                             ctx.alerts.push("🐼 Panda červená přidala 10 odložených karet na vršek dobíracího balíčku.");
-                        }
-                    }
-
-                    if (lowerCard === "v1.png" && side === "top") {
-                        if ((next.winterCount || 0) >= 3) {
-                            return next;
-                        }
-                        if (player.hand.length >= 10) {
-                            ctx.alerts.push("🐦 Ledňáček (v1): máš plnou ruku (max 10 karet), bonusové dobrání se neprovedlo.");
-                        } else if ((next.deck || []).length > 0) {
-                            const res = drawNonWinterFromState(next, "Ledňáček (v1)", ctx.alerts);
-                            if (res.gameOver) {
-                                ctx.alerts.push("❄️ Při efektu Ledňáčka (v1) vyšla 3. karta ZIMA! Hra okamžitě končí, spočítejte body!");
-                            } else if (res.card) {
-                                player.hand.push(res.card);
-                                appendLogToState(next, `${player.name}: Ledňáček (v1) dobral kartu z balíčku`);
-                            }
                         }
                     }
 
