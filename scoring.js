@@ -515,6 +515,32 @@ function butterflySetPoints(uniqueCount) {
     return map[Math.min(8, uniqueCount)] || 0;
 }
 
+// Rozklad motýlů na disjunktní sady různých druhů (každá karta smí být jen v jedné sadě)
+function calculateButterflySets(butterflyItems) {
+    const counts = {};
+    butterflyItems.forEach(item => {
+        counts[item.name] = (counts[item.name] || 0) + 1;
+    });
+
+    const sets = [];
+    let totalPoints = 0;
+
+    while (true) {
+        let setSize = 0;
+        for (const name of Object.keys(counts)) {
+            if (counts[name] > 0) {
+                counts[name] -= 1;
+                setSize += 1;
+            }
+        }
+        if (setSize === 0) break;
+        sets.push(setSize);
+        totalPoints += butterflySetPoints(setSize);
+    }
+
+    return { sets, totalPoints };
+}
+
 // Body za sadu kaštanů (1=1, 2=4, 3=9, 4=16, 5=25, 6=36, 7+=49)
 function chestnutPoints(count) {
     if (count <= 0) return 0;
@@ -601,9 +627,7 @@ function calculateScore(myForest, myCave, oppForest) {
     const hoofedCount = allMyCards.filter(c => HOOFED_NAMES.includes(c.name)).length;
     const bootCount = allMyCards.filter(c => BOOT_NAMES.includes(c.name)).length;
     const butterflyTotal = me.topCards.filter(c => BUTTERFLY_NAMES.includes(c.name)).length;
-    const uniqueScorableButterflies = new Set(
-        scorableTopCards.filter(c => BUTTERFLY_NAMES.includes(c.name)).map(c => c.name)
-    ).size;
+    const scorableButterflyItems = scorableTopCards.filter(c => BUTTERFLY_NAMES.includes(c.name));
     const alpineCardCount = allMyCards.filter(c => isAlpineCard(c.file)).length;
     const woodlandEdgeCount = allMyCards.filter(isWoodlandEdgeCard).length;
     const darkGreenCount = countByColor(allMyCards, "tmavě zelená");
@@ -736,8 +760,10 @@ function calculateScore(myForest, myCave, oppForest) {
     // ----------------------------
     // 2. HORNÍ KARTY
     // ----------------------------
-    if (uniqueScorableButterflies > 0) {
-        addDetail("top", `Motýli (${uniqueScorableButterflies} různých druhů)`, butterflySetPoints(uniqueScorableButterflies));
+    if (scorableButterflyItems.length > 0) {
+        const { sets, totalPoints } = calculateButterflySets(scorableButterflyItems);
+        const setWord = sets.length === 1 ? "sada" : (sets.length <= 4 ? "sady" : "sad");
+        addDetail("top", `Motýli (${sets.length} ${setWord}; druhů v sadě: ${sets.join(" + ")})`, totalPoints);
     }
 
     const jastrab = countByName(scorableTopCards, "Jestřáb");
@@ -825,7 +851,7 @@ function calculateScore(myForest, myCave, oppForest) {
     const gibbon = countByName(scorableTopCards, "Gibbon");
     if (gibbon > 0) {
         const perGibbon = plantCount >= 3 ? 15 : (plantCount >= 1 ? 5 : 0);
-        if (perGibbon > 0) addDetail("top", `Gibbon (×${gibbon}, ${plantCount} rostlin = ${perGibbon} b/ks)`, gibbon * perGibbon);
+        if (perGibbon > 0) addDetail("top", `Gibbon (×${gibbon}, rostlin: ${plantCount} = ${perGibbon} b/ks)`, gibbon * perGibbon);
     }
 
     const spoonbill = countByName(scorableTopCards, "Spoonbill");
@@ -920,7 +946,7 @@ function calculateScore(myForest, myCave, oppForest) {
     const naprstnik = countByName(scorableBottomCards, "Náprstník");
     if (naprstnik > 0) {
         const perCard = foxglovePoints(uniquePlantCount);
-        addDetail("bottom", `Náprstník (×${naprstnik}, ${uniquePlantCount} druhů rostlin = ${perCard} b/ks)`, naprstnik * perCard);
+        addDetail("bottom", `Náprstník (×${naprstnik}, druhů rostlin: ${uniquePlantCount} = ${perCard} b/ks)`, naprstnik * perCard);
     }
 
     const kopriva = countByName(scorableBottomCards, "Kopřiva");
@@ -1000,19 +1026,19 @@ function calculateScore(myForest, myCave, oppForest) {
     const rys = countByName(scorableAnimalsLR, "Rys");
     const allSrnecCount = countByName(allMyAnimalsLR, "Srnec");
     if (rys > 0 && allSrnecCount > 0) {
-        addDetail("leftRight", `Rys (×${rys}, 10 b/ks při alespoň 1 srnci)`, rys * 10);
+        addDetail("leftRight", `Rys (×${rys}, 10 b/ks při srnci)`, rys * 10);
     }
 
     const rysIbersky = countByName(scorableAnimalsLR, "Rys iberský");
     if (rysIbersky > 0) {
         const perLynx = iberianLynxPoints(totalHares);
-        addDetail("leftRight", `Rys iberský (×${rysIbersky}, ${totalHares} zajíců = ${perLynx} b/ks)`, rysIbersky * perLynx);
+        addDetail("leftRight", `Rys iberský (×${rysIbersky}, zajíců: ${totalHares} = ${perLynx} b/ks)`, rysIbersky * perLynx);
     }
 
     const srnecCards = scorableAnimalsLR.filter(c => c.name === "Srnec");
     srnecCards.forEach((s, i) => {
         const sameColorCount = countByColor(allMyCards, s.color);
-        addDetail("leftRight", `Srnec #${i + 1} (${s.color}, ${sameColorCount} karet × 3 b)`, sameColorCount * 3);
+        addDetail("leftRight", `Srnec #${i + 1} (${s.color}, karet: ${sameColorCount} × 3 b)`, sameColorCount * 3);
     });
 
     const vlk = countByName(scorableAnimalsLR, "Vlk");
@@ -1027,7 +1053,7 @@ function calculateScore(myForest, myCave, oppForest) {
 
     const praseSamice = countByName(scorableAnimalsLR, "Prase divoké (♀)");
     if (praseSamice > 0 && seleTotal > 0) {
-        addDetail("leftRight", `Prase divoké (♀) (×${praseSamice}, 10 b × ${seleTotal} selat)`, praseSamice * seleTotal * 10);
+        addDetail("leftRight", `Prase divoké (♀) (×${praseSamice}, selat: ${seleTotal} × 10 b)`, praseSamice * seleTotal * 10);
     }
 
     const jelen = countByName(scorableAnimalsLR, "Jelen");
@@ -1055,7 +1081,7 @@ function calculateScore(myForest, myCave, oppForest) {
         const scorableDraculaCount = batCards.filter(c => c.name === "Dracula" && !isCardMutedByMistletoe(c)).length;
         const pts = scorableBats * 5 - scorableDraculaCount * 5;
         const draculaNote = scorableDraculaCount > 0 ? ` - ${scorableDraculaCount * 5} b za Draculu` : "";
-        addDetail("leftRight", `Netopýři (${scorableBats} ks vč. Draculy, ${uniqueBats} druhů = 5 b/ks${draculaNote})`, pts);
+        addDetail("leftRight", `Netopýři (${scorableBats} ks vč. Draculy, druhů: ${uniqueBats} = 5 b/ks${draculaNote})`, pts);
     }
 
     const plchWithBat = scorableAnimalsLR.filter(c =>
@@ -1070,7 +1096,7 @@ function calculateScore(myForest, myCave, oppForest) {
     const kamzikCards = scorableAnimalsLR.filter(c => c.name === "Kamzík");
     kamzikCards.forEach((k, i) => {
         const sameColorCount = countByColor(allMyCards, k.color);
-        addDetail("leftRight", `Kamzík #${i + 1} (${k.color}, ${sameColorCount} karet × 3 b)`, sameColorCount * 3);
+        addDetail("leftRight", `Kamzík #${i + 1} (${k.color}, karet: ${sameColorCount} × 3 b)`, sameColorCount * 3);
     });
 
     const svist = countByName(scorableAnimalsLR, "Svišť");
