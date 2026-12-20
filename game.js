@@ -620,7 +620,7 @@ function bindLongPress(el, onOpen) {
 
     el.addEventListener("pointerdown", (e) => {
         if (e.pointerType === "mouse") return;
-        if (e.target.closest(".attach-controls")) return;
+        if (e.target.closest(".attach-controls, .hand-move-controls")) return;
         if (previewLockedByTouch) return;
 
         startX = e.clientX;
@@ -715,6 +715,7 @@ previewEl.addEventListener("pointerdown", (e) => {
 document.addEventListener("pointerdown", (e) => {
     if (previewEl.classList.contains("hidden")) return;
     if (e.target.closest("#cardPreview")) return;
+    if (e.target.closest(".hand-move-controls")) return;
 
     if (previewLockedByTouch) {
         e.preventDefault();
@@ -960,16 +961,41 @@ function renderGame() {
     handEl.innerHTML = "";
     document.getElementById("myHandCount").textContent = myHandView.length;
     myHandView.forEach((cardFile, idx) => {
+        const isSelected = selectedHandIndex === idx;
+
+        const wrap = document.createElement("div");
+        wrap.className = "hand-card-wrap" + (isSelected ? " selected" : "");
+
         const img = document.createElement("img");
         img.src = `karty/${encodeURIComponent(cardFile)}`;
-        img.className = "card-img" + (selectedHandIndex === idx ? " selected" : "");
+        img.className = "card-img" + (isSelected ? " selected" : "");
         attachPreview(img, cardFile);
         img.addEventListener("click", (e) => {
             e.stopPropagation();
-            selectedHandIndex = (selectedHandIndex === idx) ? null : idx;
+            selectedHandIndex = isSelected ? null : idx;
             renderGame();
         });
-        handEl.appendChild(img);
+        wrap.appendChild(img);
+
+        if (isSelected) {
+            const moveControls = document.createElement("div");
+            moveControls.className = "hand-move-controls";
+            moveControls.innerHTML = `
+                <button type="button" class="hand-move-btn" data-delta="-1" ${idx === 0 ? "disabled" : ""} title="Posunout doleva">◀</button>
+                <button type="button" class="hand-move-btn" data-delta="1" ${idx === myHandView.length - 1 ? "disabled" : ""} title="Posunout doprava">▶</button>
+            `;
+            moveControls.querySelectorAll("button").forEach(btn => {
+                btn.addEventListener("pointerdown", (e) => e.stopPropagation());
+                btn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    const delta = Number(btn.getAttribute("data-delta"));
+                    moveSelectedHandCard(delta);
+                });
+            });
+            wrap.appendChild(moveControls);
+        }
+
+        handEl.appendChild(wrap);
     });
 
     const selectedCard = (selectedHandIndex !== null && myHandView[selectedHandIndex] !== undefined)
