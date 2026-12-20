@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Smíšený les – Online stůl</title>
     <link rel="icon" type="image/x-icon" href="favicon.ico?v=2">
-    <link rel="stylesheet" href="style.css?v=14">
+    <link rel="stylesheet" href="style.css?v=15">
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
@@ -39,6 +39,13 @@
                 <label>
                     <input type="checkbox" id="includeWoodlandEdge" checked>
                     Přidat rozšíření Pomezí
+                </label>
+            </div>
+
+            <div class="form-group checkbox-group">
+                <label>
+                    <input type="checkbox" id="includeCascadia" checked>
+                    Přidat rozšíření Kaskádie
                 </label>
             </div>
 
@@ -126,9 +133,13 @@
         </section>
 
         <!-- Tvoje ruka -->
-        <section class="hand-zone">
+        <section class="hand-zone" id="myHandSection">
             <div class="zone-header">
                 <span>Tvoje ruka (<span id="myHandCount">0</span>/10) – klikni pro výběr, najeď myší / podrž prst pro zvětšení</span>
+            </div>
+            <div id="handMoveToolbar" class="hand-move-toolbar hidden">
+                <button type="button" id="moveHandLeftBtn" class="hand-move-btn" disabled title="Posunout vybranou kartu doleva">◀</button>
+                <button type="button" id="moveHandRightBtn" class="hand-move-btn" disabled title="Posunout vybranou kartu doprava">▶</button>
             </div>
             <div id="myHand" class="cards-row hand-row"></div>
         </section>
@@ -152,7 +163,7 @@
         </div>
     </div>
 
-    <script src="scoring.js?v=5"></script>
-    <script src="game.js?v=25"></script>
+    <script src="scoring.js?v=6"></script>
+    <script src="game.js?v=26"></script>
 </body>
 </html>
