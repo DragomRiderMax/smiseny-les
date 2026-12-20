@@ -1369,7 +1369,7 @@ document.getElementById("discardToClearingBtn").addEventListener("click", () => 
 
         const [card] = player.hand.splice(handIdx, 1);
         next.clearing.push(card);
-        appendLogToState(next, `${player.name} odhodil na mýtinu ${formatCardLabel(card)}`);
+        appendLogToState(next, `${player.name} odhodil na mýtinu: ${formatCardLabel(card)}`);
         return next;
     }, { recordUndo: true });
 });
