@@ -396,6 +396,50 @@ header {
     height: 104px;
 }
 
+/* Šipky pro posouvání vybrané karty v ruce */
+.hand-card-wrap {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+    touch-action: manipulation;
+}
+.hand-move-controls {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 4px;
+    pointer-events: none;
+    z-index: 30;
+}
+.hand-move-btn {
+    pointer-events: auto;
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    background: rgba(246, 224, 94, 0.95);
+    color: #1a202c;
+    font-size: 11px;
+    font-weight: bold;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
+    transition: background 0.12s, transform 0.12s;
+}
+.hand-move-btn:hover:not(:disabled) {
+    background: #fff;
+    transform: scale(1.12);
+}
+.hand-move-btn:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
 /* Lupa - dynamicky na opačné straně obrazovky (nahoře vs. dole) */
 #cardPreview {
     position: fixed;
