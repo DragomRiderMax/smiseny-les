@@ -133,7 +133,7 @@ function pushActionLog(text) {
     appendLogToState(gameState, text);
 }
 
-function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = false, includeCustom = false) {
+function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = false, includeCustom = false, includeCascadia = false) {
     let cards = [];
 
     const baseTrees = [
@@ -176,18 +176,27 @@ function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = fals
         cards.push("v1.png");
     }
 
+    // Háček pro budoucí připojení karet Kaskádie (až bude hotová)
+    if (includeCascadia && Array.isArray(window.CASCADIA_DECK_CARDS)) {
+        cards.push(...window.CASCADIA_DECK_CARDS);
+    }
+
     shuffleArray(cards);
 
     const p1Hand = cards.splice(0, 6);
     const p2Hand = cards.splice(0, 6);
 
     let removeCount = 30;
+    const activeExpansions = [includeAlps, includeWoodlandEdge, includeCascadia].filter(Boolean).length;
     if (includeAlps && includeWoodlandEdge) {
         removeCount = 80;
     } else if (includeAlps) {
         removeCount = 55;
     } else if (includeWoodlandEdge) {
         removeCount = 45;
+    }
+    if (includeCascadia) {
+        removeCount += activeExpansions > 1 ? 20 : 30;
     }
     let removedCards = [];
     if (cards.length > removeCount) {
@@ -440,6 +449,7 @@ function normalizeRoomState(data) {
     return {
         includeAlps: data.includeAlps || false,
         includeWoodlandEdge: data.includeWoodlandEdge || false,
+        includeCascadia: data.includeCascadia || false,
         includePromo: data.includePromo || false,
         includeCustom: data.includeCustom || false,
         winterCount: data.winterCount || 0,
@@ -620,7 +630,7 @@ function bindLongPress(el, onOpen) {
 
     el.addEventListener("pointerdown", (e) => {
         if (e.pointerType === "mouse") return;
-        if (e.target.closest(".attach-controls, .hand-move-controls")) return;
+        if (e.target.closest(".attach-controls, .hand-move-controls, #handMoveToolbar")) return;
         if (previewLockedByTouch) return;
 
         startX = e.clientX;
@@ -715,7 +725,7 @@ previewEl.addEventListener("pointerdown", (e) => {
 document.addEventListener("pointerdown", (e) => {
     if (previewEl.classList.contains("hidden")) return;
     if (e.target.closest("#cardPreview")) return;
-    if (e.target.closest(".hand-move-controls")) return;
+    if (e.target.closest(".hand-move-controls, #handMoveToolbar")) return;
 
     if (previewLockedByTouch) {
         e.preventDefault();
@@ -797,14 +807,16 @@ document.getElementById("createBtn").addEventListener("click", () => {
     updateUndoButton();
     const includeAlps = document.getElementById("includeAlps").checked;
     const includeWoodlandEdge = document.getElementById("includeWoodlandEdge")?.checked || false;
+    const includeCascadia = document.getElementById("includeCascadia")?.checked || false;
     const includePromo = document.getElementById("includePromo")?.checked || false;
     const includeCustom = document.getElementById("includeCustom")?.checked || false;
-    const initial = buildDeck(includeAlps, includeWoodlandEdge, includePromo, includeCustom);
+    const initial = buildDeck(includeAlps, includeWoodlandEdge, includePromo, includeCustom, includeCascadia);
 
     const startMsg = `${name} založil novou hru`;
     const newState = {
         includeAlps: includeAlps,
         includeWoodlandEdge: includeWoodlandEdge,
+        includeCascadia: includeCascadia,
         includePromo: includePromo,
         includeCustom: includeCustom,
         winterCount: 0,
@@ -1008,6 +1020,10 @@ function renderGame() {
     if (playSaplingBtn) playSaplingBtn.disabled = !hasSel;
     document.getElementById("discardToClearingBtn").disabled = !hasSel;
     document.getElementById("addToCaveBtn").disabled = !hasSel;
+
+    const handMoveToolbar = document.getElementById("handMoveToolbar");
+    if (handMoveToolbar) handMoveToolbar.classList.toggle("hidden", !hasSel);
+
     const moveHandLeftBtn = document.getElementById("moveHandLeftBtn");
     const moveHandRightBtn = document.getElementById("moveHandRightBtn");
     if (moveHandLeftBtn) moveHandLeftBtn.disabled = !(hasSel && selectedHandIndex > 0);
@@ -1395,7 +1411,8 @@ document.getElementById("newGameBtn").addEventListener("click", () => {
             next.includeAlps,
             next.includeWoodlandEdge,
             next.includePromo,
-            next.includeCustom
+            next.includeCustom,
+            next.includeCascadia
         );
         const resetMsg = `${next[ctx.role].name} spustil nové rozdání`;
         next.winterCount = 0;
