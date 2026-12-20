@@ -630,6 +630,7 @@ function calculateScore(myForest, myCave, oppForest) {
     const scorableButterflyItems = scorableTopCards.filter(c => BUTTERFLY_NAMES.includes(c.name));
     const alpineCardCount = allMyCards.filter(c => isAlpineCard(c.file)).length;
     const woodlandEdgeCount = allMyCards.filter(isWoodlandEdgeCard).length;
+    const greenCount = countByColor(allMyCards, "zelená");
     const darkGreenCount = countByColor(allMyCards, "tmavě zelená");
     const brownCount = countByColor(allMyCards, "hnědá");
     const lightBlueCount = countByColor(allMyCards, "světle modrá");
@@ -781,7 +782,9 @@ function calculateScore(myForest, myCave, oppForest) {
     if (penkavaOnBuk > 0) addDetail("top", `Pěnkava na Buku (×${penkavaOnBuk}, 5 b/ks)`, penkavaOnBuk * 5);
 
     const hyl = countByName(scorableTopCards, "Hýl");
-    if (hyl > 0) addDetail("top", `Hýl (×${hyl}, 2 b za hmyz vč. motýlů = ${insectCount})`, hyl * insectCount * 2);
+    if (hyl > 0) {
+        addDetail("top", `Hýl (×${hyl}, 2 b za hmyz vč. motýlů = ${insectCount})`, hyl * insectCount * 2);
+    }
 
     const strakapoud = countByName(scorableTopCards, "Strakapoud");
     if (strakapoud > 0 && treeCountWithDrvodelka >= oppTreeCountWithDrvodelka) {
@@ -1151,10 +1154,10 @@ function calculateScore(myForest, myCave, oppForest) {
 
     const wapiti = countByName(scorableAnimalsLR, "Wapiti");
     if (wapiti > 0) {
-        const pts = wapiti * 2 * (seedlingCount + lightBlueCount + darkGreenCount);
+        const pts = wapiti * 2 * (seedlingCount + lightBlueCount + greenCount);
         addDetail(
             "leftRight",
-            `Wapiti (×${wapiti}, 2 b za sazenici [${seedlingCount}] + světle modrou [${lightBlueCount}] + tmavě zelenou [${darkGreenCount}])`,
+            `Wapiti (×${wapiti}, 2 b za sazenici [${seedlingCount}] + světle modrou [${lightBlueCount}] + zelenou [${greenCount}])`,
             pts
         );
     }
