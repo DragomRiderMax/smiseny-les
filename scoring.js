@@ -649,12 +649,17 @@ function calculateScore(myForest, myCave, oppForest) {
             .filter(t => t.name !== "Sazenice" && !hasMistletoe(t.slot))
             .map(t => TREE_SPECIES_ALIAS[t.name] || t.name)
     );
-    const fullyOccupiedTrees = (myForest || []).filter(slot =>
-        (slot.top || []).length > 0 &&
-        (slot.bottom || []).length > 0 &&
-        (slot.left || []).length > 0 &&
-        (slot.right || []).length > 0
-    ).length;
+    const fullyOccupiedTrees = (myForest || []).filter(slot => {
+        const treeName = CARD_DB[slot.tree]?.name;
+        const isSeedling = slot.tree === "back.png";
+        return (
+            (isSeedling || (!isShrub(treeName) && treeName !== "Lookout")) &&
+            (slot.top || []).length > 0 &&
+            (slot.bottom || []).length > 0 &&
+            (slot.left || []).length > 0 &&
+            (slot.right || []).length > 0
+        );
+    }).length;
 
     // ----------------------------
     // 1. STROMY (a keře = 0 b)
