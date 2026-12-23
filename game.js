@@ -1501,4 +1501,3 @@ document.getElementById("scoreModal").addEventListener("click", (e) => {
         e.currentTarget.classList.add("hidden");
     }
 });
-```[cite: 4]
