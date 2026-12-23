@@ -434,7 +434,7 @@ function isAlpineCard(file) {
 
 function isCascadiaCard(file) {
     const lower = (file || "").toLowerCase();
-    return /^k\d+\.png$/i.test(lower) || lower === "sekvoj x7.png" || lower === "zerav obrovský x7.png" || lower === "zerav obrovksý x7.png";
+    return /^k\d+\.png$/i.test(lower) || lower === "sekvoj x7.png" || lower === "zerav obrovský x7.png" || lower === "zerav obrovský x7.png";
 }
 
 function isWoodlandEdgeCard(item) {
