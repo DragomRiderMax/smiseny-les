@@ -1080,7 +1080,7 @@ function calculateScore(myForest, myCave, oppForest) {
    const marsh = countByName(scorableBottomCards, "Zábělník bahenní");
     if (marsh > 0) {
         const perMarsh = treeIconCount <= 5 ? 15 : (treeIconCount <= 10 ? 7 : 3);
-        addDetail("bottom", `Zábělník bahenní (×${marsh}, ${treeIconCount} stromů/sazenic = ${perMarsh} b/ks)`, marsh * perMarsh);
+        addDetail("bottom", `Zábělník (×${marsh}, ${treeIconCount} stromů/sazenic = ${perMarsh} b/ks)`, marsh * perMarsh);
     }
 
     const bobr = countByName(scorableBottomCards, "Bobr");
