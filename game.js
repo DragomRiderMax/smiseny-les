@@ -461,6 +461,7 @@ function normalizeRoomState(data) {
         tannenbaumReshuffled: data.tannenbaumReshuffled || false,
         lastAction: parsedLog[0] || "Zatím žádný tah.",
         actionLog: parsedLog,
+        struckLogs: Array.isArray(data.struckLogs) ? data.struckLogs : [],
         deck: data.deck || [],
         removedCards: data.removedCards || [],
         clearing: data.clearing || [],
@@ -766,6 +767,17 @@ document.addEventListener("keydown", (e) => {
     const scoreModal = document.getElementById("scoreModal");
     if (scoreModal && !scoreModal.classList.contains("hidden")) return;
 
+    const key = e.key ? e.key.toLowerCase() : "";
+
+    if (e.code === "Digit5" || e.code === "Numpad5" || key === "5" || key === "ř") {
+        const clearBtn = document.getElementById("clearClearingBtn");
+        if (clearBtn && !clearBtn.disabled) {
+            e.preventDefault();
+            clearBtn.click();
+        }
+        return;
+    }
+
     if (!gameState || selectedHandIndex === null) return;
 
     if (e.key === "ArrowLeft") {
@@ -779,7 +791,6 @@ document.addEventListener("keydown", (e) => {
         return;
     }
 
-    const key = e.key ? e.key.toLowerCase() : "";
     let btnId = null;
 
     if (e.code === "Digit1" || e.code === "Numpad1" || key === "1" || key === "+") {
@@ -828,6 +839,7 @@ document.getElementById("createBtn").addEventListener("click", () => {
         tannenbaumReshuffled: false,
         lastAction: startMsg,
         actionLog: [startMsg],
+        struckLogs: [],
         deck: initial.deck,
         removedCards: initial.removedCards,
         clearing: [],
@@ -905,13 +917,33 @@ function renderGame() {
         const entries = Array.isArray(gameState.actionLog) && gameState.actionLog.length > 0
             ? [...gameState.actionLog]
             : [gameState.lastAction || "Zatím žádný tah."];
+        const struckSet = new Set(Array.isArray(gameState.struckLogs) ? gameState.struckLogs : []);
 
         lastActionEl.title = entries.join("\n");
-        lastActionEl.textContent = entries.join(" • ");
 
-        while (entries.length > 1 && lastActionBarEl.scrollWidth > lastActionBarEl.clientWidth) {
-            entries.pop();
-            lastActionEl.textContent = entries.join(" • ");
+        const renderEntries = (list) => {
+            lastActionEl.innerHTML = "";
+            list.forEach((entry, i) => {
+                if (i > 0) {
+                    lastActionEl.appendChild(document.createTextNode(" • "));
+                }
+                if (struckSet.has(entry)) {
+                    const span = document.createElement("span");
+                    span.style.textDecoration = "line-through";
+                    span.style.opacity = "0.65";
+                    span.textContent = entry;
+                    lastActionEl.appendChild(span);
+                } else {
+                    lastActionEl.appendChild(document.createTextNode(entry));
+                }
+            });
+        };
+
+        const visible = [...entries];
+        renderEntries(visible);
+        while (visible.length > 1 && lastActionBarEl.scrollWidth > lastActionBarEl.clientWidth) {
+            visible.pop();
+            renderEntries(visible);
         }
     }
 
@@ -1225,10 +1257,17 @@ document.getElementById("undoBtn").addEventListener("click", () => {
     if (undoHistory.length === 0 || !gameState) return;
     const prevSnapshot = undoHistory[undoHistory.length - 1];
     const restoredLog = Array.isArray(gameState.actionLog) ? [...gameState.actionLog] : [];
+    const undoneAction = restoredLog[0] || gameState.lastAction || null;
     const actorName = gameState[myRole]?.name || "Hráč";
 
     runRoomTransaction(() => {
         const restored = JSON.parse(JSON.stringify(prevSnapshot));
+        const existingStruck = Array.isArray(gameState.struckLogs) ? [...gameState.struckLogs] : [];
+        if (undoneAction && !undoneAction.includes("vrátil poslední akci")) {
+            existingStruck.unshift(undoneAction);
+        }
+        restored.struckLogs = existingStruck.slice(0, 12);
+
         const undoMsg = `${actorName} vrátil poslední akci`;
         restoredLog.unshift(undoMsg);
         restored.actionLog = restoredLog.slice(0, 12);
@@ -1425,6 +1464,7 @@ document.getElementById("newGameBtn").addEventListener("click", () => {
         next.deck = initial.deck;
         next.removedCards = initial.removedCards;
         next.clearing = [];
+        next.struckLogs = [];
         delete next.pendingLookout;
         next.p1.hand = initial.p1Hand;
         next.p1.forest = [];
