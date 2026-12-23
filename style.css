@@ -1,3 +1,4 @@
+/* Opravený univerzální reset (v původním CSS chyběla hvězdička *) */
 *,
 *::before,
 *::after {
@@ -181,16 +182,13 @@ header {
 }
 .my-actions { display: flex; gap: 6px; }
 
-/* Les se automaticky zalomí do dalších řádků */
+/* Les se řadí do sloupců – další stromy se skládají dynamicky pod sebe */
 .forest-grid {
     flex: 1;
-    display: flex;
-    flex-wrap: wrap;
-    align-content: flex-start;
+    display: block;
+    column-width: 150px;
     column-gap: 20px;
-    row-gap: 28px;
-    align-items: flex-start;
-    overflow-x: hidden;
+    overflow-x: auto;
     overflow-y: auto;
     padding: 8px 10px;
 }
@@ -229,6 +227,9 @@ header {
 .tree-slot {
     position: relative;
     flex-shrink: 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin-bottom: 24px;
 }
 .tree-center {
     position: absolute;
