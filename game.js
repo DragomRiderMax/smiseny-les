@@ -409,6 +409,7 @@ async function runLookoutResolution(chosen) {
     if (result.committed) {
         selectedHandIndex = null;
         localHandOrder = null;
+        renderGame();
     }
 }
 
@@ -437,6 +438,12 @@ let previewLockedByTouch = false;
 let longPressTimer = null;
 let longPressActive = false;
 let suppressClickUntil = 0;
+
+function clearHandSelection() {
+    selectedHandIndex = null;
+    localHandOrder = null;
+    renderGame();
+}
 
 function getMyHandView(player) {
     const serverHand = Array.isArray(player?.hand) ? player.hand : [];
@@ -560,6 +567,7 @@ async function runRoomTransaction(mutator, { recordUndo = false, keepSelection =
             if (!keepSelection) {
                 selectedHandIndex = null;
             }
+            renderGame();
             if (lookoutPeeked && lookoutPeeked.length > 0) {
                 const eligible = lookoutPeeked.filter(cardHasHoofed);
                 if (eligible.length === 0) {
@@ -1184,6 +1192,7 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1,
             btn.addEventListener("click", (e) => {
                 e.stopPropagation();
                 const side = btn.getAttribute("data-side");
+                clearHandSelection();
                 runRoomTransaction((next, ctx) => {
                     const player = next[ctx.role];
                     player.hand = Array.isArray(player.hand) ? player.hand : [];
@@ -1322,6 +1331,7 @@ document.getElementById("drawDeck").addEventListener("click", () => {
 document.getElementById("playTreeBtn").addEventListener("click", () => {
     if (selectedHandIndex === null) return;
     const handIdx = selectedHandIndex;
+    clearHandSelection();
 
     runRoomTransaction((next, ctx) => {
         const player = next[ctx.role];
@@ -1388,6 +1398,7 @@ document.getElementById("playTreeBtn").addEventListener("click", () => {
 document.getElementById("playSaplingBtn").addEventListener("click", () => {
     if (selectedHandIndex === null) return;
     const handIdx = selectedHandIndex;
+    clearHandSelection();
 
     runRoomTransaction((next, ctx) => {
         const player = next[ctx.role];
@@ -1418,6 +1429,7 @@ document.getElementById("playSaplingBtn").addEventListener("click", () => {
 document.getElementById("discardToClearingBtn").addEventListener("click", () => {
     if (selectedHandIndex === null) return;
     const handIdx = selectedHandIndex;
+    clearHandSelection();
 
     runRoomTransaction((next, ctx) => {
         const player = next[ctx.role];
@@ -1435,6 +1447,7 @@ document.getElementById("discardToClearingBtn").addEventListener("click", () => 
 document.getElementById("addToCaveBtn").addEventListener("click", () => {
     if (selectedHandIndex === null) return;
     const handIdx = selectedHandIndex;
+    clearHandSelection();
 
     runRoomTransaction((next, ctx) => {
         const player = next[ctx.role];
