@@ -203,12 +203,12 @@ const CARD_DB = {
     "k15.png": {"split": "vertical", "left": {"name": "Los", "color": "žlutá"}, "right": {"name": "Hovnivál", "color": "šedá"}},
     "k16.png": {"split": "vertical", "left": {"name": "Los", "color": "vínová"}, "right": {"name": "Kojot", "color": "červená"}},
     "k17.png": {"split": "vertical", "left": {"name": "Dikobraz", "color": "oranžová"}, "right": {"name": "Los", "color": "šedá"}},
-    "k18.png": {"split": "vertical", "left": {"name": "Puma americká", "color": "vínová"}, "right": {"name": "Los", "color": "hnědá"}},
+    "k18.png": {"split": "vertical", "left": {"name": "Puma", "color": "vínová"}, "right": {"name": "Los", "color": "hnědá"}},
     "k19.png": {"split": "vertical", "left": {"name": "Hovnivál", "color": "vínová"}, "right": {"name": "Kojot", "color": "žlutá"}},
     "k20.png": {"split": "vertical", "left": {"name": "Dikobraz", "color": "vínová"}, "right": {"name": "Hovnivál", "color": "červená"}},
-    "k21.png": {"split": "vertical", "left": {"name": "Lasice", "color": "oranžová"}, "right": {"name": "Puma americká", "color": "šedá"}},
+    "k21.png": {"split": "vertical", "left": {"name": "Lasice", "color": "oranžová"}, "right": {"name": "Puma", "color": "šedá"}},
     "k22.png": {"split": "vertical", "left": {"name": "Kojot", "color": "vínová"}, "right": {"name": "Lasice", "color": "šedá"}},
-    "k23.png": {"split": "vertical", "left": {"name": "Kojot", "color": "šedá"}, "right": {"name": "Puma americká", "color": "červená"}},
+    "k23.png": {"split": "vertical", "left": {"name": "Kojot", "color": "šedá"}, "right": {"name": "Puma", "color": "červená"}},
     "k24.png": {"split": "horizontal", "top": {"name": "Kolibřík", "color": "šedá"}, "bottom": {"name": "Smrž", "color": "vínová"}},
     "k25.png": {"split": "horizontal", "top": {"name": "Kolibřík", "color": "červená"}, "bottom": {"name": "Koniklec západní", "color": "šedá"}},
     "k26.png": {"split": "horizontal", "top": {"name": "Kolibřík", "color": "vínová"}, "bottom": {"name": "Brusinka", "color": "hnědá"}},
@@ -327,7 +327,7 @@ const PAW_NAMES = [
     "Bobr",
     "Panda červená",
     "Ženetka",
-    "Puma americká",
+    "Puma",
     "Dikobraz",
     "Lasice",
     "Kojot"
@@ -434,7 +434,7 @@ function isAlpineCard(file) {
 
 function isCascadiaCard(file) {
     const lower = (file || "").toLowerCase();
-    return /^k\d+\.png$/i.test(lower) || lower === "sekvoj x7.png" || lower === "zerav obrovský x7.png" || lower === "zerav obrovský x7.png";
+    return /^k\d+\.png$/i.test(lower) || lower === "sekvoj x7.png" || lower === "zerav obrovský x7.png";
 }
 
 function isWoodlandEdgeCard(item) {
@@ -1300,10 +1300,10 @@ function calculateScore(myForest, myCave, oppForest) {
     if (velkyZlyVlk > 0) addDetail("leftRight", `Velký, zlý vlk (×${velkyZlyVlk}, 5 b za kartu s botou = ${bootCount})`, velkyZlyVlk * bootCount * 5);
 
     // Kaskádie – vlevo/vpravo
-    const puma = countByName(scorableAnimalsLR, "Puma americká");
+    const puma = countByName(scorableAnimalsLR, "Puma");
     if (puma > 0) {
         const caveCount = myCave || 0;
-        addDetail("leftRight", `Puma americká (×${puma}, 2 b za kartu v jeskyni = ${caveCount})`, puma * caveCount * 2);
+        addDetail("leftRight", `Puma (×${puma}, 2 b za kartu v jeskyni = ${caveCount})`, puma * caveCount * 2);
     }
 
     const losCards = scorableAnimalsLR.filter(c => c.name === "Los");
