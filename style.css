@@ -1,4 +1,3 @@
-/* Opravený univerzální reset (v původním CSS chyběla hvězdička *) */
 *,
 *::before,
 *::after {
@@ -188,8 +187,9 @@ header {
     display: flex;
     flex-wrap: wrap;
     align-content: flex-start;
-    gap: 20px;
-    align-items: center;
+    column-gap: 20px;
+    row-gap: 28px;
+    align-items: flex-start;
     overflow-x: hidden;
     overflow-y: auto;
     padding: 8px 10px;
@@ -622,4 +622,3 @@ header {
     color: #8fa698;
     text-align: center;
 }
-
