@@ -39,7 +39,7 @@ function isSplitTreeCard(filename) {
     if (!filename) return false;
     const lower = filename.toLowerCase();
     if (CUSTOM_SPLIT_CARDS.has(lower)) return true;
-    if (/^[ca]\d+\.png$/i.test(filename)) return true;
+    if (/^[cak]\d+\.png$/i.test(filename)) return true;
 
     const edgeMatch = filename.match(/^b(\d+)\.png$/i);
     if (edgeMatch && Number(edgeMatch[1]) >= 13) return true;
@@ -94,6 +94,8 @@ const TREE_LOG_FORMS = {
     "oh tannenbaum": { to: "k Oh Tannenbaum", isShrub: false },
     "památná lípa": { to: "k Památné lípě", isShrub: false },
     "kanadský javor": { to: "ke Kanadskému javoru", isShrub: false },
+    "sekvoj": { to: "k Sekvoji", isShrub: false },
+    "zerav obrovský": { to: "k Zeravu obrovskému", isShrub: false },
     "lookout": { to: "ke kartě Lookout", isShrub: false },
     "bez": { to: "k Bezu", isShrub: true },
     "líska": { to: "k Lísce", isShrub: true },
@@ -176,9 +178,13 @@ function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = fals
         cards.push("v1.png");
     }
 
-    // Háček pro budoucí připojení karet Kaskádie (až bude hotová)
-    if (includeCascadia && Array.isArray(window.CASCADIA_DECK_CARDS)) {
-        cards.push(...window.CASCADIA_DECK_CARDS);
+    if (includeCascadia) {
+        for (let i = 0; i < 7; i++) cards.push("sekvoj x7.png");
+        for (let i = 0; i < 7; i++) cards.push("zerav obrovský x7.png");
+        for (let i = 15; i <= 36; i++) cards.push(`k${i}.png`);
+        if (Array.isArray(window.CASCADIA_DECK_CARDS)) {
+            cards.push(...window.CASCADIA_DECK_CARDS);
+        }
     }
 
     shuffleArray(cards);
@@ -187,7 +193,6 @@ function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = fals
     const p2Hand = cards.splice(0, 6);
 
     let removeCount = 30;
-    const activeExpansions = [includeAlps, includeWoodlandEdge, includeCascadia].filter(Boolean).length;
     if (includeAlps && includeWoodlandEdge) {
         removeCount = 80;
     } else if (includeAlps) {
@@ -196,7 +201,7 @@ function buildDeck(includeAlps, includeWoodlandEdge = false, includePromo = fals
         removeCount = 45;
     }
     if (includeCascadia) {
-        removeCount += activeExpansions > 1 ? 20 : 30;
+        removeCount += 15;
     }
     let removedCards = [];
     if (cards.length > removeCount) {
@@ -1496,3 +1501,4 @@ document.getElementById("scoreModal").addEventListener("click", (e) => {
         e.currentTarget.classList.add("hidden");
     }
 });
+```[cite: 4]
