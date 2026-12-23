@@ -1245,10 +1245,8 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1,
 
 function renderForest(container, forestArray, isMine) {
     container.innerHTML = "";
-    const unitScale = 1;
-
     forestArray.forEach((treeSlot, idx) => {
-        const slotEl = buildTreeSlotElement(treeSlot, isMine, true, unitScale, isMine ? idx : -1);
+        const slotEl = buildTreeSlotElement(treeSlot, isMine, true, 1, isMine ? idx : -1);
         container.appendChild(slotEl);
     });
 }
