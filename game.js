@@ -409,6 +409,7 @@ async function runLookoutResolution(chosen) {
     if (result.committed) {
         selectedHandIndex = null;
         localHandOrder = null;
+        clearPendingHandSync();
         renderGame();
     }
 }
@@ -421,6 +422,8 @@ let myRole = "p1";
 let gameState = null;
 let selectedHandIndex = null;
 let localHandOrder = null;
+let handSyncTimer = null;
+let pendingHandOrderToSync = null;
 let undoHistory = [];
 let isMutatingRoom = false;
 
@@ -439,23 +442,61 @@ let longPressTimer = null;
 let longPressActive = false;
 let suppressClickUntil = 0;
 
-function clearHandSelection() {
+function clearHandSyncTimer() {
+    if (handSyncTimer) {
+        clearTimeout(handSyncTimer);
+        handSyncTimer = null;
+    }
+}
+
+function clearPendingHandSync() {
+    clearHandSyncTimer();
+    pendingHandOrderToSync = null;
+}
+
+function flushHandOrderToFirebase(orderOverride = null) {
+    clearHandSyncTimer();
+    const targetOrder = Array.isArray(orderOverride) ? [...orderOverride] : pendingHandOrderToSync;
+    pendingHandOrderToSync = null;
+    if (!roomCode || !Array.isArray(targetOrder) || targetOrder.length === 0) return;
+
+    const role = myRole;
+    db.ref(`rooms/${roomCode}/${role}/hand`).transaction((currHand) => {
+        if (!hasSameCardSet(currHand, targetOrder)) return currHand;
+        return targetOrder;
+    });
+}
+
+function scheduleHandOrderSync(nextOrder, delayMs = 5000) {
+    pendingHandOrderToSync = [...nextOrder];
+    clearHandSyncTimer();
+    handSyncTimer = setTimeout(() => {
+        flushHandOrderToFirebase();
+    }, delayMs);
+}
+
+function clearHandSelection({ flushOrder = false } = {}) {
+    const orderToFlush = flushOrder ? (pendingHandOrderToSync || localHandOrder) : null;
+    clearPendingHandSync();
     selectedHandIndex = null;
     localHandOrder = null;
     renderGame();
+    if (orderToFlush) {
+        flushHandOrderToFirebase(orderToFlush);
+    }
+}
+
+function hasSameCardSet(a, b) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    const sortedA = [...a].sort();
+    const sortedB = [...b].sort();
+    return sortedA.every((val, i) => val === sortedB[i]);
 }
 
 function getMyHandView(player) {
     const serverHand = Array.isArray(player?.hand) ? player.hand : [];
     if (!Array.isArray(localHandOrder)) return serverHand;
-    if (localHandOrder.length !== serverHand.length) {
-        localHandOrder = null;
-        return serverHand;
-    }
-    const sortedLocal = [...localHandOrder].sort();
-    const sortedServer = [...serverHand].sort();
-    const sameSet = sortedLocal.every((val, i) => val === sortedServer[i]);
-    if (!sameSet) {
+    if (!hasSameCardSet(localHandOrder, serverHand)) {
         localHandOrder = null;
         return serverHand;
     }
@@ -465,11 +506,15 @@ function getMyHandView(player) {
 function applyLocalHandOrderToNext(next, role) {
     const player = next?.[role];
     if (!player || !Array.isArray(player.hand) || !Array.isArray(localHandOrder)) return;
-    if (localHandOrder.length !== player.hand.length) return;
-    const sortedLocal = [...localHandOrder].sort();
-    const sortedServer = [...player.hand].sort();
-    if (sortedLocal.every((val, i) => val === sortedServer[i])) {
+    if (hasSameCardSet(localHandOrder, player.hand)) {
         player.hand = [...localHandOrder];
+    }
+}
+
+function applySavedHandOrder(player, savedOrder) {
+    if (!player || !Array.isArray(player.hand) || !Array.isArray(savedOrder)) return;
+    if (hasSameCardSet(savedOrder, player.hand)) {
+        player.hand = [...savedOrder];
     }
 }
 
@@ -564,6 +609,7 @@ async function runRoomTransaction(mutator, { recordUndo = false, keepSelection =
                 pushUndoState(beforeSnapshot);
             }
             localHandOrder = null;
+            clearPendingHandSync();
             if (!keepSelection) {
                 selectedHandIndex = null;
             }
@@ -844,6 +890,7 @@ document.getElementById("createBtn").addEventListener("click", () => {
     myRole = "p1";
     undoHistory = [];
     localHandOrder = null;
+    clearPendingHandSync();
     updateUndoButton();
     const includeAlps = document.getElementById("includeAlps").checked;
     const includeWoodlandEdge = document.getElementById("includeWoodlandEdge")?.checked || false;
@@ -884,6 +931,7 @@ document.getElementById("joinBtn").addEventListener("click", () => {
     myRole = "p2";
     undoHistory = [];
     localHandOrder = null;
+    clearPendingHandSync();
     updateUndoButton();
     db.ref("rooms/" + roomCode + "/p2/name").set(name).then(() => {
         const joinMsg = `${name} se připojil ke hře`;
@@ -1041,6 +1089,9 @@ function renderGame() {
         attachPreview(img, cardFile);
         img.addEventListener("click", (e) => {
             e.stopPropagation();
+            if (pendingHandOrderToSync) {
+                flushHandOrderToFirebase();
+            }
             selectedHandIndex = isSelected ? null : idx;
             renderGame();
         });
@@ -1178,6 +1229,7 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1,
 
     if (isMine && selectedHandIndex !== null && treeIndex >= 0) {
         const handIdx = selectedHandIndex;
+        const savedOrder = Array.isArray(localHandOrder) ? [...localHandOrder] : null;
         const controls = document.createElement("div");
         controls.className = "attach-controls";
         controls.style.left = `${padLeft}px`;
@@ -1196,6 +1248,7 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1,
                 runRoomTransaction((next, ctx) => {
                     const player = next[ctx.role];
                     player.hand = Array.isArray(player.hand) ? player.hand : [];
+                    applySavedHandOrder(player, savedOrder);
                     player.forest = Array.isArray(player.forest) ? player.forest : [];
                     const targetSlot = player.forest[treeIndex];
                     if (!targetSlot) return ctx.abort("Strom už neexistuje.");
@@ -1256,7 +1309,7 @@ function renderForest(container, forestArray, isMine) {
 // ==========================================
 
 function moveSelectedHandCard(delta) {
-    if (!gameState || selectedHandIndex === null) return;
+    if (!gameState || selectedHandIndex === null || !roomCode) return;
     const player = gameState[myRole];
     if (!player) return;
 
@@ -1266,9 +1319,11 @@ function moveSelectedHandCard(delta) {
     if (fromIdx < 0 || toIdx < 0 || fromIdx >= currentHand.length || toIdx >= currentHand.length) return;
 
     [currentHand[fromIdx], currentHand[toIdx]] = [currentHand[toIdx], currentHand[fromIdx]];
-    localHandOrder = currentHand;
+    const nextOrder = [...currentHand];
+    localHandOrder = nextOrder;
     selectedHandIndex = toIdx;
     renderGame();
+    scheduleHandOrderSync(nextOrder, 5000);
 }
 
 document.getElementById("moveHandLeftBtn")?.addEventListener("click", () => moveSelectedHandCard(-1));
@@ -1331,11 +1386,13 @@ document.getElementById("drawDeck").addEventListener("click", () => {
 document.getElementById("playTreeBtn").addEventListener("click", () => {
     if (selectedHandIndex === null) return;
     const handIdx = selectedHandIndex;
+    const savedOrder = Array.isArray(localHandOrder) ? [...localHandOrder] : null;
     clearHandSelection();
 
     runRoomTransaction((next, ctx) => {
         const player = next[ctx.role];
         player.hand = Array.isArray(player.hand) ? player.hand : [];
+        applySavedHandOrder(player, savedOrder);
         player.forest = Array.isArray(player.forest) ? player.forest : [];
         const previewCard = player.hand[handIdx];
         if (!previewCard || isSplitTreeCard(previewCard)) {
@@ -1398,11 +1455,13 @@ document.getElementById("playTreeBtn").addEventListener("click", () => {
 document.getElementById("playSaplingBtn").addEventListener("click", () => {
     if (selectedHandIndex === null) return;
     const handIdx = selectedHandIndex;
+    const savedOrder = Array.isArray(localHandOrder) ? [...localHandOrder] : null;
     clearHandSelection();
 
     runRoomTransaction((next, ctx) => {
         const player = next[ctx.role];
         player.hand = Array.isArray(player.hand) ? player.hand : [];
+        applySavedHandOrder(player, savedOrder);
         player.forest = Array.isArray(player.forest) ? player.forest : [];
         if (handIdx < 0 || handIdx >= player.hand.length) return ctx.abort("Vybraná karta už není v ruce.");
 
@@ -1429,11 +1488,13 @@ document.getElementById("playSaplingBtn").addEventListener("click", () => {
 document.getElementById("discardToClearingBtn").addEventListener("click", () => {
     if (selectedHandIndex === null) return;
     const handIdx = selectedHandIndex;
+    const savedOrder = Array.isArray(localHandOrder) ? [...localHandOrder] : null;
     clearHandSelection();
 
     runRoomTransaction((next, ctx) => {
         const player = next[ctx.role];
         player.hand = Array.isArray(player.hand) ? player.hand : [];
+        applySavedHandOrder(player, savedOrder);
         next.clearing = Array.isArray(next.clearing) ? next.clearing : [];
         if (handIdx < 0 || handIdx >= player.hand.length) return ctx.abort("Vybraná karta už není v ruce.");
 
@@ -1447,11 +1508,13 @@ document.getElementById("discardToClearingBtn").addEventListener("click", () => 
 document.getElementById("addToCaveBtn").addEventListener("click", () => {
     if (selectedHandIndex === null) return;
     const handIdx = selectedHandIndex;
+    const savedOrder = Array.isArray(localHandOrder) ? [...localHandOrder] : null;
     clearHandSelection();
 
     runRoomTransaction((next, ctx) => {
         const player = next[ctx.role];
         player.hand = Array.isArray(player.hand) ? player.hand : [];
+        applySavedHandOrder(player, savedOrder);
         if (handIdx < 0 || handIdx >= player.hand.length) return ctx.abort("Vybraná karta už není v ruce.");
 
         player.hand.splice(handIdx, 1);
@@ -1475,6 +1538,7 @@ document.getElementById("newGameBtn").addEventListener("click", () => {
     if (!confirm("Opravdu zamíchat všechny karty a rozdat znovu?")) return;
     undoHistory = [];
     localHandOrder = null;
+    clearPendingHandSync();
     updateUndoButton();
 
     runRoomTransaction((next, ctx) => {
@@ -1567,4 +1631,8 @@ document.getElementById("scoreModal").addEventListener("click", (e) => {
     if (e.target.id === "scoreModal") {
         e.currentTarget.classList.add("hidden");
     }
+});
+
+window.addEventListener("pagehide", () => {
+    flushHandOrderToFirebase();
 });
