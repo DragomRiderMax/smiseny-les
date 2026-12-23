@@ -118,15 +118,34 @@ function getTreeLogMeta(filename) {
     return { name: rawName, to: `k ${rawName}`, isShrub: false };
 }
 
+function makeLogEntry(text, struck = false) {
+    return {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        text,
+        struck: !!struck
+    };
+}
+
+function normalizeLogList(rawLog, fallbackText = "") {
+    const list = Array.isArray(rawLog)
+        ? rawLog
+        : (fallbackText ? [fallbackText] : []);
+    return list.map(item =>
+        typeof item === "string"
+            ? makeLogEntry(item, false)
+            : {
+                id: item?.id || `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                text: item?.text || "",
+                struck: !!item?.struck
+            }
+    );
+}
+
 function appendLogToState(state, text) {
     if (!state || !text) return;
-    if (!Array.isArray(state.actionLog)) {
-        state.actionLog = state.lastAction ? [state.lastAction] : [];
-    }
-    state.actionLog.unshift(text);
-    if (state.actionLog.length > 12) {
-        state.actionLog.length = 12;
-    }
+    const normalized = normalizeLogList(state.actionLog, state.lastAction);
+    normalized.unshift(makeLogEntry(text, false));
+    state.actionLog = normalized.slice(0, 12);
     state.lastAction = text;
 }
 
@@ -448,9 +467,7 @@ function applyLocalHandOrderToNext(next, role) {
 }
 
 function normalizeRoomState(data) {
-    const parsedLog = Array.isArray(data.actionLog)
-        ? data.actionLog
-        : (data.lastAction ? [data.lastAction] : []);
+    const parsedLog = normalizeLogList(data.actionLog, data.lastAction);
     return {
         includeAlps: data.includeAlps || false,
         includeWoodlandEdge: data.includeWoodlandEdge || false,
@@ -459,9 +476,8 @@ function normalizeRoomState(data) {
         includeCustom: data.includeCustom || false,
         winterCount: data.winterCount || 0,
         tannenbaumReshuffled: data.tannenbaumReshuffled || false,
-        lastAction: parsedLog[0] || "Zatím žádný tah.",
+        lastAction: parsedLog[0]?.text || "Zatím žádný tah.",
         actionLog: parsedLog,
-        struckLogs: Array.isArray(data.struckLogs) ? data.struckLogs : [],
         deck: data.deck || [],
         removedCards: data.removedCards || [],
         clearing: data.clearing || [],
@@ -838,8 +854,7 @@ document.getElementById("createBtn").addEventListener("click", () => {
         winterCount: 0,
         tannenbaumReshuffled: false,
         lastAction: startMsg,
-        actionLog: [startMsg],
-        struckLogs: [],
+        actionLog: [makeLogEntry(startMsg, false)],
         deck: initial.deck,
         removedCards: initial.removedCards,
         clearing: [],
@@ -866,8 +881,8 @@ document.getElementById("joinBtn").addEventListener("click", () => {
         const joinMsg = `${name} se připojil ke hře`;
         db.ref("rooms/" + roomCode + "/lastAction").set(joinMsg);
         db.ref("rooms/" + roomCode + "/actionLog").transaction((curr) => {
-            const list = Array.isArray(curr) ? curr : [];
-            list.unshift(joinMsg);
+            const list = normalizeLogList(curr);
+            list.unshift(makeLogEntry(joinMsg, false));
             return list.slice(0, 12);
         });
         enterGame();
@@ -914,12 +929,9 @@ function renderGame() {
     const lastActionBarEl = document.getElementById("lastActionBar");
     const lastActionEl = document.getElementById("lastActionText");
     if (lastActionBarEl && lastActionEl) {
-        const entries = Array.isArray(gameState.actionLog) && gameState.actionLog.length > 0
-            ? [...gameState.actionLog]
-            : [gameState.lastAction || "Zatím žádný tah."];
-        const struckSet = new Set(Array.isArray(gameState.struckLogs) ? gameState.struckLogs : []);
+        const entries = normalizeLogList(gameState.actionLog, gameState.lastAction || "Zatím žádný tah.");
 
-        lastActionEl.title = entries.join("\n");
+        lastActionEl.title = entries.map(e => (e.struck ? `~~${e.text}~~` : e.text)).join("\n");
 
         const renderEntries = (list) => {
             lastActionEl.innerHTML = "";
@@ -927,14 +939,14 @@ function renderGame() {
                 if (i > 0) {
                     lastActionEl.appendChild(document.createTextNode(" • "));
                 }
-                if (struckSet.has(entry)) {
+                if (entry.struck) {
                     const span = document.createElement("span");
                     span.style.textDecoration = "line-through";
                     span.style.opacity = "0.65";
-                    span.textContent = entry;
+                    span.textContent = entry.text;
                     lastActionEl.appendChild(span);
                 } else {
-                    lastActionEl.appendChild(document.createTextNode(entry));
+                    lastActionEl.appendChild(document.createTextNode(entry.text));
                 }
             });
         };
@@ -1256,21 +1268,23 @@ document.getElementById("moveHandRightBtn")?.addEventListener("click", () => mov
 document.getElementById("undoBtn").addEventListener("click", () => {
     if (undoHistory.length === 0 || !gameState) return;
     const prevSnapshot = undoHistory[undoHistory.length - 1];
-    const restoredLog = Array.isArray(gameState.actionLog) ? [...gameState.actionLog] : [];
-    const undoneAction = restoredLog[0] || gameState.lastAction || null;
+    const currentLog = normalizeLogList(gameState.actionLog, gameState.lastAction);
     const actorName = gameState[myRole]?.name || "Hráč";
 
     runRoomTransaction(() => {
         const restored = JSON.parse(JSON.stringify(prevSnapshot));
-        const existingStruck = Array.isArray(gameState.struckLogs) ? [...gameState.struckLogs] : [];
-        if (undoneAction && !undoneAction.includes("vrátil poslední akci")) {
-            existingStruck.unshift(undoneAction);
+        const nextLog = currentLog.map(item => ({ ...item }));
+
+        const targetIdx = nextLog.findIndex(
+            item => !item.struck && !(item.text || "").includes("vrátil poslední akci")
+        );
+        if (targetIdx !== -1) {
+            nextLog[targetIdx].struck = true;
         }
-        restored.struckLogs = existingStruck.slice(0, 12);
 
         const undoMsg = `${actorName} vrátil poslední akci`;
-        restoredLog.unshift(undoMsg);
-        restored.actionLog = restoredLog.slice(0, 12);
+        nextLog.unshift(makeLogEntry(undoMsg, false));
+        restored.actionLog = nextLog.slice(0, 12);
         restored.lastAction = undoMsg;
         return restored;
     }).then((res) => {
@@ -1464,7 +1478,7 @@ document.getElementById("newGameBtn").addEventListener("click", () => {
         next.deck = initial.deck;
         next.removedCards = initial.removedCards;
         next.clearing = [];
-        next.struckLogs = [];
+        delete next.struckLogs;
         delete next.pendingLookout;
         next.p1.hand = initial.p1Hand;
         next.p1.forest = [];
@@ -1472,7 +1486,7 @@ document.getElementById("newGameBtn").addEventListener("click", () => {
         next.p2.hand = initial.p2Hand;
         next.p2.forest = [];
         next.p2.cave = 0;
-        next.actionLog = [resetMsg];
+        next.actionLog = [makeLogEntry(resetMsg, false)];
         next.lastAction = resetMsg;
         return next;
     });
