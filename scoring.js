@@ -918,7 +918,7 @@ function calculateScore(myForest, myCave, oppForest) {
     }
 
     const spoonbill = countByName(scorableTopCards, "Kolpík růžový");
-    if (spoonbill > 0) addDetail("top", `Spoonbill (×${spoonbill}, 1 b za ptáka vč. sebe = ${birdCount})`, spoonbill * birdCount);
+    if (spoonbill > 0) addDetail("top", `Kolpík růžový (×${spoonbill}, 1 b za ptáka vč. sebe = ${birdCount})`, spoonbill * birdCount);
 
     const sojkaChocholata = countByName(scorableTopCards, "Sojka Chocholatá");
     if (sojkaChocholata > 0) addDetail("top", `Sojka Chocholatá (×${sojkaChocholata}, 3 b/ks)`, sojkaChocholata * 3);
@@ -1077,10 +1077,10 @@ function calculateScore(myForest, myCave, oppForest) {
         );
     }
 
-    const marsh = countByName(scorableBottomCards, "Zábělník bahenní");
+   const marsh = countByName(scorableBottomCards, "Zábělník bahenní");
     if (marsh > 0) {
         const perMarsh = treeIconCount <= 5 ? 15 : (treeIconCount <= 10 ? 7 : 3);
-        addDetail("bottom", `Marsh Cinquefoil (×${marsh}, ${treeIconCount} stromů/sazenic = ${perMarsh} b/ks)`, marsh * perMarsh);
+        addDetail("bottom", `Zábělník bahenní (×${marsh}, ${treeIconCount} stromů/sazenic = ${perMarsh} b/ks)`, marsh * perMarsh);
     }
 
     const bobr = countByName(scorableBottomCards, "Bobr");
