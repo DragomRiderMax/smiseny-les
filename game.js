@@ -1245,8 +1245,26 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1,
 
 function renderForest(container, forestArray, isMine) {
     container.innerHTML = "";
+    const unitScale = 1;
+    const stripY = Math.round(48 * unitScale);
+
+    let maxPadTop = 0;
+    let maxPadBottom = 0;
+    const metrics = forestArray.map(treeSlot => {
+        const padTop = (treeSlot.top || []).length * stripY;
+        const padBottom = (treeSlot.bottom || []).length * stripY;
+        if (padTop > maxPadTop) maxPadTop = padTop;
+        if (padBottom > maxPadBottom) maxPadBottom = padBottom;
+        return { padTop, padBottom };
+    });
+
     forestArray.forEach((treeSlot, idx) => {
-        const slotEl = buildTreeSlotElement(treeSlot, isMine, true, 1, isMine ? idx : -1);
+        const slotEl = buildTreeSlotElement(treeSlot, isMine, true, unitScale, isMine ? idx : -1);
+        const { padTop, padBottom } = metrics[idx];
+
+        slotEl.style.marginTop = `${maxPadTop - padTop}px`;
+        slotEl.style.marginBottom = `${maxPadBottom - padBottom}px`;
+
         container.appendChild(slotEl);
     });
 }
