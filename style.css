@@ -513,7 +513,11 @@ header {
     margin: auto 0;
 }
 #previewTreeContainer .card-img {
-    object-fit: contain;
+    width: 68px;
+    height: 98px;
+    max-width: none;
+    max-height: none;
+    object-fit: cover;
 }
 #previewTreeContainer .tree-slot {
     position: relative;
