@@ -288,6 +288,29 @@ header {
     margin-left: 0;
 }
 
+/* Zvětšení stromu a bočních karet vyložených v lese (horní/dolní zůstávají beze změny) */
+.forest-grid .card-img {
+    width: 76px;
+    height: 110px;
+}
+.forest-grid .side-top .card-img,
+.forest-grid .side-bottom .card-img {
+    width: 68px;
+    height: 98px;
+}
+.forest-grid .side-left .card-img {
+    margin-right: -38px;
+}
+.forest-grid .side-left .card-img:first-child {
+    margin-right: 0;
+}
+.forest-grid .side-right .card-img {
+    margin-left: -38px;
+}
+.forest-grid .side-right .card-img:first-child {
+    margin-left: 0;
+}
+
 /* Tlačítka pro zasunutí karty ke stromu - pevný střed bez uskakování */
 .attach-controls {
     position: absolute;
