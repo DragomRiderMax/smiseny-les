@@ -288,10 +288,10 @@ header {
     margin-left: 0;
 }
 
-/* Zvětšení stromu a bočních karet vyložených v lese (horní/dolní zůstávají beze změny) */
+/* Zvětšení výšky stromu a bočních karet v lese (šířka 76px, horní/dolní beze změny) */
 .forest-grid .card-img {
     width: 76px;
-    height: 110px;
+    height: 142px;
 }
 .forest-grid .side-top .card-img,
 .forest-grid .side-bottom .card-img {
