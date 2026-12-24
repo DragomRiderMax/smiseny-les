@@ -1,4 +1,4 @@
-/* Opravený style.css (v původním CSS chyběla hvězdička *) */
+/* První řádek aby AI neměnila formát hvězdičkou */
 *,
 *::before,
 *::after {
@@ -465,7 +465,9 @@ header {
     flex-direction: column;
     align-items: center;
     gap: 8px;
-    max-height: calc(100vh - 70px);
+    max-width: 94vw;
+    max-height: calc(100vh - 60px);
+    overflow: auto;
     background: rgba(15, 25, 19, 0.96);
     padding: 12px 14px 14px;
     border-radius: 10px;
@@ -494,6 +496,7 @@ header {
     max-width: 276px;
     max-height: calc(100vh - 125px);
     height: auto;
+    object-fit: contain;
     border-radius: 8px;
     display: block;
 }
@@ -502,7 +505,11 @@ header {
     display: flex;
     align-items: center;
     justify-content: center;
-    overflow: hidden;
+    overflow: visible;
+    padding: 16px;
+}
+#previewTreeContainer .card-img {
+    object-fit: contain;
 }
 #previewTreeContainer .tree-slot {
     flex-shrink: 0;
