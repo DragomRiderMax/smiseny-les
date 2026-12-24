@@ -689,8 +689,9 @@ function showTreePreview(treeSlot, isMine, isTouch) {
     const rawW = 68 + (leftCount + rightCount) * 34;
     const rawH = 98 + (topCount + bottomCount) * 48;
 
-    const maxH = Math.min(410, Math.max(180, window.innerHeight - 140));
-    const maxW = Math.max(200, window.innerWidth - 64);
+    // Rezerva pro tlačítko Zavřít lupu + padding + okraje okna
+    const maxH = Math.min(410, Math.max(180, window.innerHeight - 190));
+    const maxW = Math.max(200, window.innerWidth - 96);
     const scale = Math.min(4.06, maxH / rawH, maxW / rawW);
 
     const clone = buildTreeSlotElement(treeSlot, false, false, scale);
