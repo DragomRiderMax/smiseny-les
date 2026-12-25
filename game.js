@@ -447,19 +447,22 @@ let longPressActive = false;
 let suppressClickUntil = 0;
 
 function syncBotUi() {
+    const hideBotControls = !!gameState?.humanJoined;
     const toggleBtn = document.getElementById("botToggleBtn");
     if (toggleBtn) {
+        toggleBtn.classList.toggle("hidden", hideBotControls);
         toggleBtn.textContent = botEnabled ? "🤖 Auto AI: ZAP" : "🤖 Auto AI: VYP";
         toggleBtn.classList.toggle("active", botEnabled);
     }
     const turnBtn = document.getElementById("botTurnBtn");
     if (turnBtn) {
+        turnBtn.classList.toggle("hidden", hideBotControls);
         turnBtn.disabled = isBotThinking || isMutatingRoom || (gameState?.winterCount || 0) >= 3;
     }
 }
 
 async function runBotTurnNow(options = {}) {
-    if (!window.MixedForestBot || !gameState || isBotThinking || isMutatingRoom) return;
+    if (!window.MixedForestBot || !gameState || gameState.humanJoined || isBotThinking || isMutatingRoom) return;
     if ((gameState.winterCount || 0) >= 3) return;
 
     const botRole = myRole === "p1" ? "p2" : "p1";
@@ -484,7 +487,7 @@ async function runBotTurnNow(options = {}) {
 }
 
 function maybeScheduleBotTurn() {
-    if (!botEnabled || !gameState || isBotThinking) return;
+    if (!botEnabled || !gameState || gameState.humanJoined || isBotThinking) return;
     if ((gameState.winterCount || 0) >= 3) return;
     if (autoBotTimer) clearTimeout(autoBotTimer);
     autoBotTimer = setTimeout(() => {
@@ -570,12 +573,15 @@ function applySavedHandOrder(player, savedOrder) {
 
 function normalizeRoomState(data) {
     const parsedLog = normalizeLogList(data.actionLog, data.lastAction);
+    const humanJoined = !!data.humanJoined;
     return {
         includeAlps: data.includeAlps || false,
         includeWoodlandEdge: data.includeWoodlandEdge || false,
         includeCascadia: data.includeCascadia || false,
         includePromo: data.includePromo || false,
         includeCustom: data.includeCustom || false,
+        humanJoined,
+        botEnabled: data.botEnabled !== undefined ? !!data.botEnabled : !humanJoined,
         winterCount: data.winterCount || 0,
         tannenbaumReshuffled: data.tannenbaumReshuffled || false,
         lastAction: parsedLog[0]?.text || "Zatím žádný tah.",
@@ -965,6 +971,8 @@ document.getElementById("createBtn").addEventListener("click", () => {
         includeCascadia: includeCascadia,
         includePromo: includePromo,
         includeCustom: includeCustom,
+        humanJoined: false,
+        botEnabled: botEnabled,
         winterCount: 0,
         tannenbaumReshuffled: false,
         lastAction: startMsg,
@@ -989,13 +997,22 @@ document.getElementById("joinBtn").addEventListener("click", () => {
 
     myRole = "p2";
     botEnabled = false;
+    if (autoBotTimer) {
+        clearTimeout(autoBotTimer);
+        autoBotTimer = null;
+    }
     undoHistory = [];
     localHandOrder = null;
     clearPendingHandSync();
     updateUndoButton();
-    db.ref("rooms/" + roomCode + "/p2/name").set(name).then(() => {
-        const joinMsg = `${name} se připojil ke hře`;
-        db.ref("rooms/" + roomCode + "/lastAction").set(joinMsg);
+
+    const joinMsg = `${name} se připojil ke hře`;
+    db.ref("rooms/" + roomCode).update({
+        "p2/name": name,
+        humanJoined: true,
+        botEnabled: false,
+        lastAction: joinMsg
+    }).then(() => {
         db.ref("rooms/" + roomCode + "/actionLog").transaction((curr) => {
             const list = normalizeLogList(curr);
             list.unshift(makeLogEntry(joinMsg, false));
@@ -1018,6 +1035,13 @@ function startListening() {
         const data = snapshot.val();
         if (!data) return;
         gameState = normalizeRoomState(data);
+        if (gameState.humanJoined) {
+            botEnabled = false;
+            if (autoBotTimer) {
+                clearTimeout(autoBotTimer);
+                autoBotTimer = null;
+            }
+        }
         renderGame();
     });
 }
@@ -1392,6 +1416,7 @@ document.getElementById("moveHandLeftBtn")?.addEventListener("click", () => move
 document.getElementById("moveHandRightBtn")?.addEventListener("click", () => moveSelectedHandCard(1));
 
 document.getElementById("botToggleBtn")?.addEventListener("click", () => {
+    if (gameState?.humanJoined) return;
     botEnabled = !botEnabled;
     if (!botEnabled && autoBotTimer) {
         clearTimeout(autoBotTimer);
@@ -1629,6 +1654,8 @@ document.getElementById("newGameBtn").addEventListener("click", () => {
             next.includeCascadia
         );
         const resetMsg = `${next[ctx.role].name} spustil nové rozdání`;
+        const keepBot = !next.humanJoined && next.p2?.name === "Bot (MCTS 15)";
+        next.botEnabled = keepBot ? !!next.botEnabled : false;
         next.winterCount = 0;
         next.tannenbaumReshuffled = false;
         next.deck = initial.deck;
