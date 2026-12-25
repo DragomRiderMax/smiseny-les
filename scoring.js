@@ -210,7 +210,7 @@ const CARD_DB = {
     "k22.png": {"split": "vertical", "left": {"name": "Kojot", "color": "vínová"}, "right": {"name": "Lasice", "color": "šedá"}},
     "k23.png": {"split": "vertical", "left": {"name": "Kojot", "color": "šedá"}, "right": {"name": "Puma", "color": "červená"}},
     "k24.png": {"split": "horizontal", "top": {"name": "Kolibřík", "color": "šedá"}, "bottom": {"name": "Smrž", "color": "vínová"}},
-    "k25.png": {"split": "horizontal", "top": {"name": "Kolibřík", "color": "červená"}, "bottom": {"name": "Koniklec západní", "color": "šedá"}},
+    "k25.png": {"split": "horizontal", "top": {"name": "Kolibřík", "color": "červená"}, "bottom": {"name": "Koniklec", "color": "šedá"}},
     "k26.png": {"split": "horizontal", "top": {"name": "Kolibřík", "color": "vínová"}, "bottom": {"name": "Brusinka", "color": "hnědá"}},
     "k27.png": {"split": "horizontal", "top": {"name": "Kolibřík", "color": "oranžová"}, "bottom": {"name": "Čmelák", "color": "šedá"}},
     "k28.png": {"split": "horizontal", "top": {"name": "Orel bělohlavý", "color": "žlutá"}, "bottom": {"name": "Smrž", "color": "šedá"}},
@@ -219,7 +219,7 @@ const CARD_DB = {
     "k31.png": {"split": "horizontal", "top": {"name": "Papuchalk", "color": "vínová"}, "bottom": {"name": "Šťavel", "color": "žlutá"}},
     "k32.png": {"split": "horizontal", "top": {"name": "Papuchalk", "color": "červená"}, "bottom": {"name": "Brusinka", "color": "šedá"}},
     "k33.png": {"split": "horizontal", "top": {"name": "Sojka stellerova", "color": "vínová"}, "bottom": {"name": "Čmelák", "color": "oranžová"}},
-    "k34.png": {"split": "horizontal", "top": {"name": "Sojka stellerova", "color": "šedá"}, "bottom": {"name": "Koniklec západní", "color": "vínová"}},
+    "k34.png": {"split": "horizontal", "top": {"name": "Sojka stellerova", "color": "šedá"}, "bottom": {"name": "Koniklec", "color": "vínová"}},
     "k35.png": {"split": "horizontal", "top": {"name": "Orel bělohlavý", "color": "oranžová"}, "bottom": {"name": "Šťavel", "color": "šedá"}},
     "k36.png": {"split": "vertical", "left": {"name": "Lasice", "color": "vínová"}, "right": {"name": "Dikobraz", "color": "šedá"}}
 };
@@ -295,7 +295,7 @@ const PLANT_NAMES = [
     "Zábělník bahenní",
     "Šťavel",
     "Brusinka",
-    "Koniklec západní"
+    "Koniklec"
 ];
 
 const PAW_NAMES = [
@@ -1120,8 +1120,8 @@ function calculateScore(myForest, myCave, oppForest) {
         addDetail("bottom", `Čmelák (×${cmelak}, prázdných stromů: ${emptyRealTrees} × 5 b)`, cmelak * emptyRealTrees * 5);
     }
 
-    const koniklec = countByName(scorableBottomCards, "Koniklec západní");
-    if (koniklec > 0) addDetail("bottom", `Koniklec západní (×${koniklec}, 4 b/ks)`, koniklec * 4);
+    const koniklec = countByName(scorableBottomCards, "Koniklec");
+    if (koniklec > 0) addDetail("bottom", `Koniklec (×${koniklec}, 4 b/ks)`, koniklec * 4);
 
     // ----------------------------
     // 4. LEVÉ A PRAVÉ KARTY (+ sada netopýrů vč. Draculy nahoře)
