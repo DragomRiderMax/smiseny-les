@@ -1077,14 +1077,17 @@ function calculateScore(myForest, myCave, oppForest) {
         );
     }
 
-   const marsh = countByName(scorableBottomCards, "Zábělník bahenní");
+    const marsh = countByName(scorableBottomCards, "Zábělník bahenní");
     if (marsh > 0) {
         const perMarsh = treeIconCount <= 5 ? 15 : (treeIconCount <= 10 ? 7 : 3);
         addDetail("bottom", `Zábělník (×${marsh}, ${treeIconCount} stromů/sazenic = ${perMarsh} b/ks)`, marsh * perMarsh);
     }
 
     const bobr = countByName(scorableBottomCards, "Bobr");
-    if (bobr > 0) addDetail("bottom", `Bobr (×${bobr}, 1 b/ks)`, bobr * 1);
+    if (bobr > 0) {
+        const caveCount = myCave || 0;
+        addDetail("bottom", `Bobr (×${bobr}, 1 b za kartu v jeskyni = ${caveCount})`, bobr * caveCount);
+    }
 
     // Custom – spodní
     const krizak = countByName(scorableBottomCards, "Křižák");
