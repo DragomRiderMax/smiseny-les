@@ -415,7 +415,7 @@ async function runLookoutResolution(chosen) {
 }
 
 // ==========================================
-// 3. STAV HRY, HISTORIE (ZPĚT) A SYNCHRONIZACE
+// 3. STAV HRY, HISTORIE (ZPĚT), BOT A SYNCHRONIZACE
 // ==========================================
 let roomCode = "";
 let myRole = "p1";
@@ -426,6 +426,10 @@ let handSyncTimer = null;
 let pendingHandOrderToSync = null;
 let undoHistory = [];
 let isMutatingRoom = false;
+
+let botEnabled = false;
+let isBotThinking = false;
+let autoBotTimer = null;
 
 const lobbyEl = document.getElementById("lobby");
 const boardEl = document.getElementById("gameBoard");
@@ -441,6 +445,52 @@ let previewLockedByTouch = false;
 let longPressTimer = null;
 let longPressActive = false;
 let suppressClickUntil = 0;
+
+function syncBotUi() {
+    const toggleBtn = document.getElementById("botToggleBtn");
+    if (toggleBtn) {
+        toggleBtn.textContent = botEnabled ? "🤖 Auto AI: ZAP" : "🤖 Auto AI: VYP";
+        toggleBtn.classList.toggle("active", botEnabled);
+    }
+    const turnBtn = document.getElementById("botTurnBtn");
+    if (turnBtn) {
+        turnBtn.disabled = isBotThinking || isMutatingRoom || (gameState?.winterCount || 0) >= 3;
+    }
+}
+
+async function runBotTurnNow(options = {}) {
+    if (!window.MixedForestBot || !gameState || isBotThinking || isMutatingRoom) return;
+    if ((gameState.winterCount || 0) >= 3) return;
+
+    const botRole = myRole === "p1" ? "p2" : "p1";
+    const turnBtn = document.getElementById("botTurnBtn");
+    const oldText = turnBtn ? turnBtn.textContent : "";
+
+    isBotThinking = true;
+    if (turnBtn) turnBtn.textContent = "🤖 Počítám 15 kol...";
+    syncBotUi();
+
+    try {
+        await window.MixedForestBot.executeBotTurn(botRole, {
+            roundsHorizon: 15,
+            rolloutsPerAction: 24,
+            ...options
+        });
+    } finally {
+        isBotThinking = false;
+        if (turnBtn && oldText) turnBtn.textContent = oldText;
+        syncBotUi();
+    }
+}
+
+function maybeScheduleBotTurn() {
+    if (!botEnabled || !gameState || isBotThinking) return;
+    if ((gameState.winterCount || 0) >= 3) return;
+    if (autoBotTimer) clearTimeout(autoBotTimer);
+    autoBotTimer = setTimeout(() => {
+        runBotTurnNow({ rolloutsPerAction: 16 });
+    }, 350);
+}
 
 function clearHandSyncTimer() {
     if (handSyncTimer) {
@@ -534,6 +584,7 @@ function normalizeRoomState(data) {
         removedCards: data.removedCards || [],
         clearing: data.clearing || [],
         pendingLookout: Array.isArray(data.pendingLookout) ? data.pendingLookout : null,
+        persistent: data.persistent || null,
         p1: {
             name: data.p1?.name || "Hráč 1",
             hand: data.p1?.hand || [],
@@ -565,9 +616,10 @@ function updateUndoButton() {
     undoBtn.disabled = undoHistory.length === 0;
 }
 
-async function runRoomTransaction(mutator, { recordUndo = false, keepSelection = false } = {}) {
+async function runRoomTransaction(mutator, { recordUndo = false, keepSelection = false, triggerBot = false } = {}) {
     if (!roomCode || isMutatingRoom) return { committed: false };
     isMutatingRoom = true;
+    syncBotUi();
     const role = myRole;
     const alerts = [];
     let abortReason = null;
@@ -623,11 +675,14 @@ async function runRoomTransaction(mutator, { recordUndo = false, keepSelection =
                         runLookoutResolution(chosen);
                     });
                 }
+            } else if (triggerBot) {
+                maybeScheduleBotTurn();
             }
         }
         return result;
     } finally {
         isMutatingRoom = false;
+        syncBotUi();
     }
 }
 
@@ -892,6 +947,10 @@ document.getElementById("createBtn").addEventListener("click", () => {
     localHandOrder = null;
     clearPendingHandSync();
     updateUndoButton();
+
+    botEnabled = !!document.getElementById("botModeCheckbox")?.checked;
+    const p2Name = botEnabled ? "Bot (MCTS 15)" : "Soupeř";
+
     const includeAlps = document.getElementById("includeAlps").checked;
     const includeWoodlandEdge = document.getElementById("includeWoodlandEdge")?.checked || false;
     const includeCascadia = document.getElementById("includeCascadia")?.checked || false;
@@ -914,7 +973,7 @@ document.getElementById("createBtn").addEventListener("click", () => {
         removedCards: initial.removedCards,
         clearing: [],
         p1: { name: name, hand: initial.p1Hand, forest: [], cave: 0 },
-        p2: { name: "Soupeř", hand: initial.p2Hand, forest: [], cave: 0 }
+        p2: { name: p2Name, hand: initial.p2Hand, forest: [], cave: 0 }
     };
 
     db.ref("rooms/" + roomCode).set(newState).then(() => {
@@ -929,6 +988,7 @@ document.getElementById("joinBtn").addEventListener("click", () => {
     if (!roomCode) return alert("Zadej kód místnosti!");
 
     myRole = "p2";
+    botEnabled = false;
     undoHistory = [];
     localHandOrder = null;
     clearPendingHandSync();
@@ -949,6 +1009,7 @@ function enterGame() {
     lobbyEl.classList.add("hidden");
     boardEl.classList.remove("hidden");
     document.getElementById("displayRoom").textContent = roomCode;
+    syncBotUi();
     startListening();
 }
 
@@ -1069,7 +1130,7 @@ function renderGame() {
                 player.hand.push(taken);
                 appendLogToState(next, `${player.name} vzal z mýtiny: ${formatCardLabel(taken)}`);
                 return next;
-            }, { recordUndo: true });
+            }, { recordUndo: true, triggerBot: true });
         });
         clearingEl.appendChild(img);
     });
@@ -1141,6 +1202,7 @@ function renderGame() {
 
     renderForest(document.getElementById("myForest"), me.forest, true);
     renderForest(document.getElementById("opponentForest"), opp.forest, false);
+    syncBotUi();
 }
 
 function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1, treeIndex = -1) {
@@ -1281,7 +1343,7 @@ function buildTreeSlotElement(treeSlot, isMine, withHoverPreview, unitScale = 1,
                     }
 
                     return next;
-                }, { recordUndo: true });
+                }, { recordUndo: true, triggerBot: true });
             });
         });
         slotEl.appendChild(controls);
@@ -1329,8 +1391,25 @@ function moveSelectedHandCard(delta) {
 document.getElementById("moveHandLeftBtn")?.addEventListener("click", () => moveSelectedHandCard(-1));
 document.getElementById("moveHandRightBtn")?.addEventListener("click", () => moveSelectedHandCard(1));
 
+document.getElementById("botToggleBtn")?.addEventListener("click", () => {
+    botEnabled = !botEnabled;
+    if (!botEnabled && autoBotTimer) {
+        clearTimeout(autoBotTimer);
+        autoBotTimer = null;
+    }
+    syncBotUi();
+});
+
+document.getElementById("botTurnBtn")?.addEventListener("click", () => {
+    runBotTurnNow({ roundsHorizon: 15, rolloutsPerAction: 24 });
+});
+
 document.getElementById("undoBtn").addEventListener("click", () => {
     if (undoHistory.length === 0 || !gameState) return;
+    if (autoBotTimer) {
+        clearTimeout(autoBotTimer);
+        autoBotTimer = null;
+    }
     const prevSnapshot = undoHistory[undoHistory.length - 1];
     const currentLog = normalizeLogList(gameState.actionLog, gameState.lastAction);
     const actorName = gameState[myRole]?.name || "Hráč";
@@ -1351,7 +1430,7 @@ document.getElementById("undoBtn").addEventListener("click", () => {
         restored.actionLog = nextLog.slice(0, 12);
         restored.lastAction = undoMsg;
         return restored;
-    }).then((res) => {
+    }, { triggerBot: false }).then((res) => {
         if (res.committed) {
             undoHistory.pop();
             updateUndoButton();
@@ -1380,7 +1459,7 @@ document.getElementById("drawDeck").addEventListener("click", () => {
             appendLogToState(next, `${player.name} dobral z balíčku`);
         }
         return next;
-    }, { recordUndo: true });
+    }, { recordUndo: true, triggerBot: true });
 });
 
 document.getElementById("playTreeBtn").addEventListener("click", () => {
@@ -1449,7 +1528,7 @@ document.getElementById("playTreeBtn").addEventListener("click", () => {
         }
 
         return next;
-    }, { recordUndo: true });
+    }, { recordUndo: true, triggerBot: true });
 });
 
 document.getElementById("playSaplingBtn").addEventListener("click", () => {
@@ -1482,7 +1561,7 @@ document.getElementById("playSaplingBtn").addEventListener("click", () => {
         }
 
         return next;
-    }, { recordUndo: true });
+    }, { recordUndo: true, triggerBot: true });
 });
 
 document.getElementById("discardToClearingBtn").addEventListener("click", () => {
@@ -1502,7 +1581,7 @@ document.getElementById("discardToClearingBtn").addEventListener("click", () => 
         next.clearing.push(card);
         appendLogToState(next, `${player.name} odhodil na mýtinu: ${formatCardLabel(card)}`);
         return next;
-    }, { recordUndo: true });
+    }, { recordUndo: true, triggerBot: true });
 });
 
 document.getElementById("addToCaveBtn").addEventListener("click", () => {
@@ -1521,7 +1600,7 @@ document.getElementById("addToCaveBtn").addEventListener("click", () => {
         player.cave = (player.cave || 0) + 1;
         appendLogToState(next, `${player.name} uložil kartu do jeskyně`);
         return next;
-    }, { recordUndo: true });
+    }, { recordUndo: true, triggerBot: true });
 });
 
 document.getElementById("clearClearingBtn").addEventListener("click", () => {
@@ -1557,6 +1636,7 @@ document.getElementById("newGameBtn").addEventListener("click", () => {
         next.clearing = [];
         delete next.struckLogs;
         delete next.pendingLookout;
+        delete next.persistent;
         next.p1.hand = initial.p1Hand;
         next.p1.forest = [];
         next.p1.cave = 0;
