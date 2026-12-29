@@ -197,7 +197,7 @@ const CARD_DB = {
     "p26.png": {"split": "horizontal", "top": {"name": "Gibon", "color": "tmavě modrá"}, "bottom": {"name": "Pita", "color": "tmavě zelená"}},
     "p27.png": {"split": "horizontal", "top": {"name": "Kolpík růžový", "color": "červená"}, "bottom": {"name": "Aligátor americký", "color": "hnědá"}},
     "p28.png": {"split": "horizontal", "top": {"name": "Žluťásek řešetlákový", "color": "světle modrá"}, "bottom": {"name": "Zábělník bahenní", "color": "modrý lísteček"}},
-    "p29.png": {"split": "horizontal", "top": {"name": "Sojka Chocholatá", "color": "hnědá"}, "bottom": {"name": "Bobr", "color": "světle modrá"}},
+    "p29.png": {"split": "horizontal", "top": {"name": "Sojka chocholatá", "color": "hnědá"}, "bottom": {"name": "Bobr", "color": "světle modrá"}},
     "p30.png": {"split": "full", "name": "Lookout", "color": null},
     "v1.png": {"split": "horizontal", "top": {"name": "Ledňáček", "color": "žlutá"}, "bottom": {"name": "Křižák", "color": "oranžová"}},
     "k15.png": {"split": "vertical", "left": {"name": "Los", "color": "žlutá"}, "right": {"name": "Hovnivál", "color": "šedá"}},
@@ -364,7 +364,7 @@ const BIRD_NAMES = [
     "Čáp černý",
     "Pita",
     "Kolpík růžový",
-    "Sojka Chocholatá",
+    "Sojka chocholatá",
     "Ledňáček",
     "Kolibřík",
     "Orel bělohlavý",
@@ -920,8 +920,8 @@ function calculateScore(myForest, myCave, oppForest) {
     const spoonbill = countByName(scorableTopCards, "Kolpík růžový");
     if (spoonbill > 0) addDetail("top", `Kolpík růžový (×${spoonbill}, 1 b za ptáka vč. sebe = ${birdCount})`, spoonbill * birdCount);
 
-    const sojkaChocholata = countByName(scorableTopCards, "Sojka Chocholatá");
-    if (sojkaChocholata > 0) addDetail("top", `Sojka Chocholatá (×${sojkaChocholata}, 3 b/ks)`, sojkaChocholata * 3);
+    const sojkaChocholata = countByName(scorableTopCards, "Sojka chocholatá");
+    if (sojkaChocholata > 0) addDetail("top", `Sojka chocholatá (×${sojkaChocholata}, 3 b/ks)`, sojkaChocholata * 3);
 
     // Custom – horní
     const lednacek = countByName(scorableTopCards, "Ledňáček");
