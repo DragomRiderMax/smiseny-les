@@ -176,7 +176,7 @@ const CARD_DB = {
     "p5.png": {"split": "vertical", "left": {"name": "Zajíc", "color": "hnědá"}, "right": {"name": "Panda červená", "color": "bambusová"}},
     "p6.png": {"split": "horizontal", "top": {"name": "Červenka", "color": "zelená"}, "bottom": {"name": "Hryzec", "color": "žlutá"}},
     "p7.png": {"split": "vertical", "left": {"name": "Bizon", "color": "tmavě zelená"}, "right": {"name": "Čáp bílý", "color": "hnědá"}},
-    "p8.png": {"split": "horizontal", "top": {"name": "Kardinál červený", "color": "červená"}, "bottom": {"name": "Světluška sayova", "color": "žlutá"}},
+    "p8.png": {"split": "horizontal", "top": {"name": "Kardinál červený", "color": "červená"}, "bottom": {"name": "Světluška Sayova", "color": "žlutá"}},
     "p9.png": {"split": "vertical", "left": {"name": "Ženetka", "color": "hnědá"}, "right": {"name": "Jezevec", "color": "tmavě zelená"}},
     "p10.png": {"split": "horizontal", "top": {"name": "Kukačka", "color": "zelená"}, "bottom": {"name": "Liška obecná", "color": "světle modrá"}},
     "p11.png": {"split": "vertical", "left": {"name": "Wapiti", "color": "zelená"}, "right": {"name": "Troll", "color": "světle modrá"}},
@@ -188,10 +188,10 @@ const CARD_DB = {
     "p17.png": {"split": "horizontal", "top": {"name": "Straka australská", "color": "tmavě modrá"}, "bottom": {"name": "Ježura australská", "color": "žlutá"}},
     "p18.png": {"split": "full", "name": "Památná Lípa", "color": "žlutá"},
     "p19.png": {"split": "full", "name": "Kanadský javor", "color": "červená"},
-    "p20.png": {"split": "horizontal", "top": {"name": "Arara-Azuil", "color": "červená"}, "bottom": {"name": "Guaraná", "color": "žlutá"}},
+    "p20.png": {"split": "horizontal", "top": {"name": "Ara modrý", "color": "červená"}, "bottom": {"name": "Guarana", "color": "žlutá"}},
     "p21.png": {"split": "vertical", "left": {"name": "Čáp černý", "color": "tmavě zelená"}, "right": {"name": "Rys iberský", "color": "hnědá"}},
     "p22.png": {"split": "vertical", "left": {"name": "Ovce", "color": "zelená"}, "right": {"name": "Loupežník", "color": "hnědá"}},
-    "p23.png": {"split": "horizontal", "top": {"name": "Dracula", "color": "hnědá"}, "bottom": {"name": "Paeonia", "color": "zelená"}},
+    "p23.png": {"split": "horizontal", "top": {"name": "Dracula", "color": "hnědá"}, "bottom": {"name": "Pivoňka", "color": "zelená"}},
     "p24.png": {"split": "horizontal", "top": {"name": "Cikáda", "color": "tmavě modrá"}, "bottom": {"name": "Mravenec", "color": "červená"}},
     "p25.png": {"split": "vertical", "left": {"name": "Karkulka", "color": "červená"}, "right": {"name": "Velký, zlý vlk", "color": "tmavě modrá"}},
     "p26.png": {"split": "horizontal", "top": {"name": "Gibon", "color": "tmavě modrá"}, "bottom": {"name": "Pita", "color": "tmavě zelená"}},
@@ -252,7 +252,7 @@ const INSECT_NAMES = [
     "Kobylka",
     "Včelí roj",
     "Tipuloidea",
-    "Světluška sayova",
+    "Světluška Sayova",
     "Cikáda",
     "Křižák",
     "Čmelák",
@@ -290,8 +290,8 @@ const PLANT_NAMES = [
     "Kopřiva",
     "Jmelí",
     "Tulipán lesní",
-    "Guaraná",
-    "Paeonia",
+    "Guarana",
+    "Pivoňka",
     "Zábělník bahenní",
     "Šťavel",
     "Brusinka",
@@ -359,7 +359,7 @@ const BIRD_NAMES = [
     "Kardinál červený",
     "Kukačka",
     "Straka australská",
-    "Arara-Azuil",
+    "Ara modrý",
     "Čáp bílý",
     "Čáp černý",
     "Pita",
@@ -417,7 +417,7 @@ const PROMO_EDGE_ITEMS = new Set([
     "p7.png:Bizon",
     "p7.png:Čáp bílý",
     "p8.png:Kardinál červený",
-    "p8.png:Světluška sayova",
+    "p8.png:Světluška Sayova",
     "p12.png:Jmelí",
     "p12.png:Tulipán lesní",
     "p13.png:Meeps",
@@ -899,8 +899,8 @@ function calculateScore(myForest, myCave, oppForest) {
         addDetail("top", `Straka australská (×${strakaAustralska}, ≤6 stromů/sazenic [${treeIconCount}] = 7 b/ks)`, strakaAustralska * 7);
     }
 
-    const arara = countByName(scorableTopCards, "Arara-Azuil");
-    if (arara > 0) addDetail("top", `Arara-Azuil (×${arara}, 7 b/ks)`, arara * 7);
+    const arara = countByName(scorableTopCards, "Ara modrý");
+    if (arara > 0) addDetail("top", `Ara modrý (×${arara}, 7 b/ks)`, arara * 7);
 
     const dracula = countByName(scorableTopCards, "Dracula");
     if (dracula > 0) {
@@ -964,8 +964,8 @@ function calculateScore(myForest, myCave, oppForest) {
     const rohac = countByName(scorableBottomCards, "Roháč");
     if (rohac > 0) addDetail("bottom", `Roháč (×${rohac}, 1 b za kartu s tlapkou = ${pawCount})`, rohac * pawCount);
 
-    const totalFireflies = me.bottomCards.filter(c => c.name === "Světluška" || c.name === "Světluška sayova").length;
-    const scorableFireflies = scorableBottomCards.filter(c => c.name === "Světluška" || c.name === "Světluška sayova").length;
+    const totalFireflies = me.bottomCards.filter(c => c.name === "Světluška" || c.name === "Světluška Sayova").length;
+    const scorableFireflies = scorableBottomCards.filter(c => c.name === "Světluška" || c.name === "Světluška Sayova").length;
     if (scorableFireflies > 0) {
         const ptsMap = { 1: 0, 2: 10, 3: 15, 4: 20 };
         const pts = ptsMap[Math.min(4, totalFireflies)] || 0;
@@ -1054,12 +1054,12 @@ function calculateScore(myForest, myCave, oppForest) {
     const jezura = countByName(scorableBottomCards, "Ježura australská");
     if (jezura > 0) addDetail("bottom", `Ježura australská (×${jezura}, 5 b/ks)`, jezura * 5);
 
-    const guarana = countByName(scorableBottomCards, "Guaraná");
-    if (guarana > 0) addDetail("bottom", `Guaraná (×${guarana}, 2 b/ks)`, guarana * 2);
+    const guarana = countByName(scorableBottomCards, "Guarana");
+    if (guarana > 0) addDetail("bottom", `Guarana (×${guarana}, 2 b/ks)`, guarana * 2);
 
-    const paeonia = countByName(scorableBottomCards, "Paeonia");
+    const paeonia = countByName(scorableBottomCards, "Pivoňka");
     if (paeonia > 0 && countByName(allMyCards, "Strakapoud") >= 1) {
-        addDetail("bottom", `Paeonia (×${paeonia}, při alespoň 1 Strakapoudovi = 10 b/ks)`, paeonia * 10);
+        addDetail("bottom", `Pivoňka (×${paeonia}, při alespoň 1 Strakapoudovi = 10 b/ks)`, paeonia * 10);
     }
 
     const pitta = countByName(scorableBottomCards, "Pita");
